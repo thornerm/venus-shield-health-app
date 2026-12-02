@@ -1,6 +1,7 @@
 import { ENVIRONMENTS, TIME_RANGES, VERDICT_META, STATUS_META } from "@/lib/metrics";
 import { SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import DateField from "@/components/audit/DateField";
 
 const CONTROL = "h-9 rounded-md border border-input bg-surface/50 px-3 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
@@ -26,7 +27,11 @@ export default function AuditFilters({ filters, setFilter, agents, freshness, on
               key={o.value}
               type="button"
               aria-pressed={filters.range === o.value}
-              onClick={() => setFilter("range", o.value)}
+              onClick={() => {
+                setFilter("range", o.value);
+                setFilter("from", "");
+                setFilter("to", "");
+              }}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                 filters.range === o.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"
@@ -54,14 +59,22 @@ export default function AuditFilters({ filters, setFilter, agents, freshness, on
         <Select label="Environment" value={filters.env} onChange={(v) => setFilter("env", v)}>
           {ENVIRONMENTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </Select>
-        <label className="flex flex-col gap-1">
-          <span className="vs-eyebrow">From date</span>
-          <input type="date" aria-label="From date" value={filters.from} onChange={(e) => setFilter("from", e.target.value)} className={CONTROL} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="vs-eyebrow">To date</span>
-          <input type="date" aria-label="To date" value={filters.to} onChange={(e) => setFilter("to", e.target.value)} className={CONTROL} />
-        </label>
+        <DateField
+          label="From date"
+          value={filters.from}
+          onChange={(v) => {
+            setFilter("from", v);
+            if (v) setFilter("range", "all");
+          }}
+        />
+        <DateField
+          label="To date"
+          value={filters.to}
+          onChange={(v) => {
+            setFilter("to", v);
+            if (v) setFilter("range", "all");
+          }}
+        />
         <button type="button" onClick={onClear} className="h-9 px-2 text-xs text-muted-foreground underline hover:text-foreground">Clear filters</button>
       </div>
     </div>

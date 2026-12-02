@@ -14,7 +14,6 @@ import { downloadCsv } from "@/lib/csv";
 import { ChevronDown, Download, RefreshCw, ScrollText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const COLUMNS = 16;
 const INITIAL_FILTERS = { env: "all", range: "all", agent: "all", decision: "all", status: "all", from: "", to: "" };
 
 function exportCsv(records) {
@@ -57,7 +56,9 @@ export default function AuditTrail() {
   useEffect(() => { load(); }, []);
 
   const f = useMemo(() => {
-    let base = applyFilters(records, { env, range });
+    // A typed From/To range replaces the quick range rather than intersecting it.
+    const effectiveRange = filters.from || filters.to ? "all" : range;
+    let base = applyFilters(records, { env, range: effectiveRange });
     if (filters.agent !== "all") base = base.filter((r) => r.agent_id === filters.agent);
     if (filters.decision !== "all") base = base.filter((r) => r.decision === filters.decision);
     if (filters.status !== "all") base = base.filter((r) => r.status === filters.status);
@@ -75,6 +76,7 @@ export default function AuditTrail() {
   const v = useMemo(() => verdictCounts(f), [f]);
   const s = useMemo(() => statusCounts(f), [f]);
   const freshness = freshnessLabel(f);
+  const openRecord = useMemo(() => f.find((r) => r.id === openId) || null, [f, openId]);
 
   return (
     <div className="space-y-6">
@@ -131,7 +133,8 @@ export default function AuditTrail() {
             {records.length === 0 ? "No actions have been evaluated yet." : "No records match the current filters."}
           </div>
         ) : (
-          <div className="vs-scroll overflow-x-auto">
+          <>
+            <div className="vs-scroll overflow-x-auto">
             <Table className="min-w-[1320px]">
               <TableHeader>
                 <TableRow>
@@ -157,7 +160,7 @@ export default function AuditTrail() {
                 {f.flatMap((r) => {
                   const open = openId === r.id;
                   const rows = [
-                    <TableRow key={r.id} className="transition-colors duration-200 hover:bg-surface/40">
+                    <TableRow key={r.id} className={cn("transition-colors duration-200 hover:bg-surface/40", open && "bg-surface/40")}>
                         <TableCell className="pr-0">
                           <button
                             type="button"
@@ -203,12 +206,13 @@ export default function AuditTrail() {
                     </TableRow>,
                   ];
 
-                  if (open) rows.push(<AuditDetailRow key={`${r.id}-evidence`} record={r} colSpan={COLUMNS} />);
                   return rows;
                 })}
               </TableBody>
             </Table>
-          </div>
+            </div>
+            {openRecord && <AuditDetailRow record={openRecord} onClose={() => setOpenId(null)} />}
+          </>
         )}
       </Panel>
     </div>
