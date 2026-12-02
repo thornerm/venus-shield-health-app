@@ -158,6 +158,8 @@ export default function JobRunner() {
     return <p className="py-12 text-center text-sm text-blocked">{error || "Job not found."}</p>;
   }
 
+  // Hidden by a field-level rule for anyone but the creator and admins.
+  const secretsVisible = Array.isArray(prompt.required_secrets);
   const secrets = prompt.required_secrets || [];
 
   return (
@@ -209,20 +211,22 @@ export default function JobRunner() {
                 <span className="truncate font-mono text-xs">{prompt.orchestrator_workflow}</span>
               </div>
             )}
-            <div>
-              <p className="mb-1 flex items-center gap-1.5 font-medium">
-                <Lock className="h-3.5 w-3.5" /> Required secrets
-              </p>
-              {secrets.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {secrets.map((s) => (
-                    <span key={s} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{s}</span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">None</p>
-              )}
-            </div>
+            {secretsVisible && (
+              <div>
+                <p className="mb-1 flex items-center gap-1.5 font-medium">
+                  <Lock className="h-3.5 w-3.5" /> Required secrets
+                </p>
+                {secrets.length ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {secrets.map((s) => (
+                      <span key={s} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{s}</span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">None</p>
+                )}
+              </div>
+            )}
             <div className="border-t border-border pt-3">
               <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Governing passport</p>
               {governingPassport ? (

@@ -5,6 +5,8 @@ import { Lock, Cpu, Play, Workflow } from "lucide-react";
 import SourceBadge from "./SourceBadge";
 
 export default function PromptCard({ prompt }) {
+  // Hidden by a field-level rule for anyone but the creator and admins.
+  const secretsVisible = Array.isArray(prompt.required_secrets);
   const secrets = prompt.required_secrets || [];
   return (
     <Card className="flex flex-col">
@@ -35,10 +37,12 @@ export default function PromptCard({ prompt }) {
             <span className="truncate font-mono">{prompt.orchestrator_workflow}</span>
           </div>
         )}
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="h-3.5 w-3.5" />
-          <span>{secrets.length} secret(s) required</span>
-        </div>
+        {secretsVisible && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Lock className="h-3.5 w-3.5" />
+            <span>{secrets.length} secret(s) required</span>
+          </div>
+        )}
       </CardContent>
       <CardFooter>
         <Button asChild size="sm" className="w-full">

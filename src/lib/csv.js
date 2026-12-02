@@ -11,9 +11,17 @@ function triggerDownload(filename, text) {
   URL.revokeObjectURL(url);
 }
 
+// A cell starting with any of these is read as a formula by Excel / Sheets.
+const FORMULA_LEAD = /^[=+\-@\t\r]/;
+
 /** Rows of raw values -> a quoted CSV file. */
 export function downloadCsv(filename, headers, rows) {
-  const cell = (c) => `"${String(c ?? "").replace(/"/g, '""')}"`;
+  const cell = (c) => {
+    let value = String(c ?? "");
+    // Neutralise formula injection: a leading apostrophe keeps the value text.
+    if (FORMULA_LEAD.test(value)) value = `'${value}`;
+    return `"${value.replace(/"/g, '""')}"`;
+  };
   const csv = [headers, ...rows].map((r) => r.map(cell).join(",")).join("\n");
   triggerDownload(filename, csv);
 }
