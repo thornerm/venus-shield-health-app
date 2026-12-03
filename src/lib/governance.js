@@ -98,7 +98,7 @@ const AUTO_ALLOW_ACTOR = "Governance Engine (auto-allow)";
  * `actor` is the authenticated user initiating the evaluation (the requester).
  * It is recorded as `requested_by` and never overwrites historical attribution.
  */
-export async function evaluateAction({ agent_id, action_type, target_system, amount_usd = 0, params = {}, actor, source = "ui" }) {
+export async function evaluateAction({ agent_id, action_type, target_system, amount_usd = 0, params = {}, blast_radius_score, reversibility, actor, source = "ui" }) {
   // The verdict is produced by the one shared engine on the server, so the
   // console and the agent runtime can never disagree. Nothing is decided here.
   let data = null;
@@ -109,6 +109,8 @@ export async function evaluateAction({ agent_id, action_type, target_system, amo
       target_system,
       amount_usd: Number(amount_usd) || 0,
       params,
+      blast_radius_score,
+      reversibility,
       source,
     });
     data = res?.data;

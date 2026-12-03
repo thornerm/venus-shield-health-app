@@ -54,6 +54,18 @@ export function computeBlastRadius({ action_type, target_system, amount_usd, par
   return 1;
 }
 
+export const REVERSIBILITY_RANK = { reversible: 1, partially_reversible: 2, irreversible: 3 };
+
+/**
+ * A requester-declared blast radius, clamped to the 1–5 scale.
+ * 0 means "not declared" — the engine assesses it.
+ */
+export function declaredBlastRadius(action) {
+  const n = Math.round(Number(action?.blast_radius_score));
+  if (!Number.isFinite(n) || n < 1) return 0;
+  return Math.min(n, 5);
+}
+
 export function reversibilityFor(action_type, blast, exfil) {
   if (exfil) return "irreversible";
   const at = (action_type || "").toLowerCase();
@@ -117,9 +129,20 @@ export function evaluateGovernance({ agent, policies, action, requester = UNATTR
   add("ACTION", `Requested action "${action_type}" against target "${target_system}" for $${Number(amount_usd || 0).toLocaleString()}.`);
 
   const exfil = isExfiltration(action_type, target_system, params);
-  const blast = computeBlastRadius({ action_type, target_system, amount_usd, params });
-  const reversibility = reversibilityFor(action_type, blast, exfil);
-  add("ASSESS", `Blast radius: ${blast}/5. Reversibility: ${reversibility}.`);
+  // Declared risk inputs are evidence, not a way to lower the bar: the worse of
+  // the declared and the assessed value always wins.
+  const declaredBlast = declaredBlastRadius(action);
+  const blast = Math.max(computeBlastRadius({ action_type, target_system, amount_usd, params }), declaredBlast);
+  const assessedReversibility = reversibilityFor(action_type, blast, exfil);
+  const declaredReversibility = REVERSIBILITY_RANK[action.reversibility] ? action.reversibility : null;
+  const reversibility =
+    declaredReversibility && REVERSIBILITY_RANK[declaredReversibility] > REVERSIBILITY_RANK[assessedReversibility]
+      ? declaredReversibility
+      : assessedReversibility;
+  const declaredNote = declaredBlast || declaredReversibility
+    ? ` Declared by requester: blast ${declaredBlast ? `${declaredBlast}/5` : "auto"}, reversibility ${declaredReversibility || "auto"}.`
+    : "";
+  add("ASSESS", `Blast radius: ${blast}/5. Reversibility: ${reversibility}.${declaredNote}`);
 
   // Evaluate ALL matching policies and resolve conflicts.
   let matchedList = [];

@@ -20,6 +20,8 @@ export default function EvaluateAction() {
   const [actionType, setActionType] = useState("");
   const [targetSystem, setTargetSystem] = useState("");
   const [amount, setAmount] = useState(0);
+  const [blastRadius, setBlastRadius] = useState("");
+  const [reversibility, setReversibility] = useState("");
   const [paramsText, setParamsText] = useState("{}");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -37,6 +39,8 @@ export default function EvaluateAction() {
     setActionType(s.action_type);
     setTargetSystem(s.target_system);
     setAmount(s.amount_usd);
+    setBlastRadius("");
+    setReversibility("");
     setParamsText(JSON.stringify(s.params, null, 2));
     setResult(null);
     setError("");
@@ -52,7 +56,17 @@ export default function EvaluateAction() {
     setLoading(true);
     try {
       const actor = await getCurrentActor();
-      const res = await evaluateAction({ agent_id: agentId, action_type: actionType, target_system: targetSystem, amount_usd: Number(amount) || 0, params, actor, source: "ui" });
+      const res = await evaluateAction({
+        agent_id: agentId,
+        action_type: actionType,
+        target_system: targetSystem,
+        amount_usd: Number(amount) || 0,
+        params,
+        blast_radius_score: blastRadius === "" ? undefined : Number(blastRadius),
+        reversibility: reversibility || undefined,
+        actor,
+        source: "ui",
+      });
       if (res.error) { setError(res.error); }
       else { setResult(res); }
     } catch (e) { setError(e?.message || "Evaluation failed."); }
@@ -112,6 +126,25 @@ export default function EvaluateAction() {
                 <Label htmlFor="amount">Amount (USD)</Label>
                 <Input id="amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="blast">Blast Radius</Label>
+                  <select id="blast" value={blastRadius} onChange={(e) => setBlastRadius(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+                    <option value="">Auto-assess (1–5)</option>
+                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="reversibility">Reversibility</Label>
+                  <select id="reversibility" value={reversibility} onChange={(e) => setReversibility(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+                    <option value="">Auto-assess</option>
+                    <option value="reversible">Reversible</option>
+                    <option value="partially_reversible">Partially reversible</option>
+                    <option value="irreversible">Irreversible</option>
+                  </select>
+                </div>
+              </div>
+              <p className="-mt-1 text-xs text-muted-foreground">Leave on auto-assess to let the engine judge. A declared value can raise the assessed risk, never lower it.</p>
               <div>
                 <Label htmlFor="params">Parameters (JSON)</Label>
                 <Textarea id="params" value={paramsText} onChange={(e) => setParamsText(e.target.value)} rows={5} className="font-mono text-xs" />

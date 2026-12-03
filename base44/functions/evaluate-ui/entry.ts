@@ -38,17 +38,28 @@ export default async function (req) {
 
     const policies = rows(await base44.entities.ShieldPolicy.filter({ is_active: true }));
     const requester = `${user.full_name || "Unknown user"} <${user.email || ""}>`.trim();
-    const action = { action_type, target_system, amount_usd, params, environment: body.environment || "prod" };
+    // Declared risk inputs are passed through; the engine clamps them and can only
+    // harden a verdict, never soften it.
+    const action = {
+      action_type, target_system, amount_usd, params,
+      environment: body.environment || "prod",
+      blast_radius_score: body.blast_radius_score,
+      reversibility: body.reversibility,
+    };
 
     const result = evaluateGovernance({ agent, policies, action, requester });
 
-    const record = await base44.entities.ActionRecord.create(buildActionRecordPayload({
+    // The caller is authenticated above and attribution is resolved server-side, so
+    // the audit write runs as the app itself — a governance approver's role must not
+    // decide whether the verdict can be recorded.
+    const db = base44.asServiceRole.entities;
+    const record = await db.ActionRecord.create(buildActionRecordPayload({
       agent, action, result, source, requestedBy: requester,
     }));
 
     // Autonomy ratchet — same behaviour as before: best effort, never fatal.
     if (result.downgrade) {
-      try { await base44.entities.ShieldAgent.update(agent.id, { autonomy_level: "restricted" }); } catch (e) { /* ratchet is recorded on the action record regardless */ }
+      try { await db.ShieldAgent.update(agent.id, { autonomy_level: "restricted" }); } catch (e) { /* ratchet is recorded on the action record regardless */ }
     }
 
     return Response.json({
