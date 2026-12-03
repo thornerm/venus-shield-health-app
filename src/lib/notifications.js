@@ -7,6 +7,21 @@ function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/**
+ * Agent passport fields are authored by app users, so every value that reaches
+ * an email is treated as untrusted: control characters removed, links defused
+ * (a branded security alert must never carry a call-to-action link chosen by a
+ * user) and length capped.
+ */
+function safeText(value, max = 120) {
+  const cleaned = String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/(https?:\/\/|www\.)\S+/gi, "[link removed]")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length > max ? `${cleaned.slice(0, max)}…` : cleaned;
+}
+
 function buildHtml({ blocked, rows, reasons, ctaUrl, ctaLabel }) {
   const accent = blocked ? "#dc2626" : "#d97706";
   const tag = blocked ? "BLOCKED" : "APPROVAL REQUIRED";
@@ -38,26 +53,24 @@ function buildHtml({ blocked, rows, reasons, ctaUrl, ctaLabel }) {
 }
 
 /**
- * Sends automated, branded security-alert emails whenever a governed action is
- * blocked or requires manual approval. The approver is always notified; the
- * agent owner is additionally notified on blocked events.
+ * Sends an automated, branded security-alert email to the authenticated
+ * requester whenever their governed action is blocked or requires manual
+ * approval. The recipient is always the signed-in actor: agent passport fields
+ * (including owner_email) are user-authored, so they must never choose who
+ * receives an email.
  */
-export async function notifySecurityEvent({ event, record, agent, blast, reversibility, prevAuto, newAuto, approverEmail }) {
+export async function notifySecurityEvent({ event, record, blast, reversibility, prevAuto, newAuto, approverEmail }) {
   const blocked = event === "blocked";
-  const approver = approverEmail || APPROVER_EMAIL;
-  const recipients = blocked
-    ? [approver, agent?.owner_email]
-    : [approver];
-  const unique = [...new Set(recipients.filter(Boolean))];
+  const unique = [approverEmail || APPROVER_EMAIL].filter(Boolean);
 
   const subject = blocked
-    ? `[Venus Shield] BLOCKED action & autonomy ratchet — ${record.agent_name}`
-    : `[Venus Shield] Approval required — ${record.action_type} by ${record.agent_name}`;
+    ? `[Venus Shield] BLOCKED action & autonomy ratchet — ${safeText(record.agent_name, 60)}`
+    : `[Venus Shield] Approval required — ${safeText(record.action_type, 60)} by ${safeText(record.agent_name, 60)}`;
 
   const rows = [
-    ["Agent", `${record.agent_name} (${record.agent_id})`],
-    ["Action", record.action_type],
-    ["Target System", record.target_system],
+    ["Agent", `${safeText(record.agent_name)} (${safeText(record.agent_id, 40)})`],
+    ["Action", safeText(record.action_type)],
+    ["Target System", safeText(record.target_system)],
     ["Amount", `$${Number(record.amount_usd || 0).toLocaleString()}`],
     ["Blast Radius", `${blast}/5`],
     ["Reversibility", (reversibility || "").replace(/_/g, " ")],
@@ -66,7 +79,13 @@ export async function notifySecurityEvent({ event, record, agent, blast, reversi
   ];
   if (blocked) rows.push(["Autonomy Change", `${prevAuto} → ${newAuto}`]);
 
-  const html = buildHtml({ blocked, rows, reasons: record.reasons || [], ctaUrl: `${APP_URL}/approvals`, ctaLabel: "Review in Approvals Queue" });
+  const html = buildHtml({
+    blocked,
+    rows,
+    reasons: (record.reasons || []).map((r) => safeText(r, 240)),
+    ctaUrl: `${APP_URL}/approvals`,
+    ctaLabel: "Review in Approvals Queue",
+  });
 
   const results = [];
   for (const to of unique) {

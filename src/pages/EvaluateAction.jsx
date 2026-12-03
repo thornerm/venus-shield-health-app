@@ -209,7 +209,7 @@ export default function EvaluateAction() {
                 )}
                 {result.notification?.sent && (
                   <div className="flex items-center gap-2 rounded-md bg-primary/10 px-3 py-2 text-sm text-primary">
-                    <Mail className="h-4 w-4" /> Security team notified by email.
+                    <Mail className="h-4 w-4" /> Security alert emailed to you.
                   </div>
                 )}
                 <div>
