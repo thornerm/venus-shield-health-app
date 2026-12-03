@@ -4,12 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertCircle, ArrowRight, KeyRound, Loader2, Lock, Mail, ScrollText, ShieldCheck } from "lucide-react";
-import GoogleIcon from "@/components/GoogleIcon";
 import VenusShieldLogo from "@/components/brand/VenusShieldLogo";
 import MfaFlow from "@/components/MfaFlow";
 import { MfaScreen } from "@/components/MfaParts";
 import { loginWithMfa } from "@/lib/authMfa";
-import { signInWithProvider } from "@/lib/authMfaFlow";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 const PILLARS = [
@@ -41,11 +39,6 @@ export default function Login() {
       setError(err.message || "Unable to sign in with those details.");
       setLoading(false);
     }
-  };
-
-  const google = () => {
-    setError("");
-    signInWithProvider("google", returnTo).catch((err) => setError(err.message || "Google sign-in is unavailable."));
   };
 
   // A second factor is required: the platform's MFA flow finishes the sign-in.
@@ -98,17 +91,6 @@ export default function Login() {
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground">Sign in</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">Access your governance console.</p>
 
-          <Button variant="outline" className="mt-6 h-11 w-full text-sm font-medium" onClick={google}>
-            <GoogleIcon className="mr-2 h-5 w-5" />
-            Continue with Google
-          </Button>
-
-          <div className="my-6 flex items-center gap-3">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">or</span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-
           {error && (
             <div role="alert" className="mb-4 flex items-start gap-2 rounded-md border border-blocked/30 bg-blocked/10 px-3 py-2.5 text-sm text-blocked">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -116,7 +98,7 @@ export default function Login() {
             </div>
           )}
 
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="mt-6 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Work email</Label>
               <div className="relative">
