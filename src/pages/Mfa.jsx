@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Lock, Mail } from "lucide-react";
-import GoogleIcon from "@/components/GoogleIcon";
 import MfaFlow from "@/components/MfaFlow";
 import MfaManage from "@/components/MfaManage";
 import { MfaHeader, MfaNotice, MfaScreen, useAppInfo } from "@/components/MfaParts";
@@ -11,13 +10,12 @@ import { finishSignIn, resumeMfa, signInToManageMfa, signInWithProvider } from "
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 const PROVIDERS = [
-  { id: "google", flag: "enable_google_login", name: "Google" },
   { id: "microsoft", flag: "enable_microsoft_login", name: "Microsoft" },
   { id: "facebook", flag: "enable_facebook_login", name: "Facebook" },
   { id: "apple", flag: "enable_apple_login", name: "Apple" },
 ];
 
-// /mfa: finishes a Google, Microsoft, Facebook, Apple or SSO sign-in that needs a second step
+// /mfa: finishes a Microsoft, Facebook, Apple or SSO sign-in that needs a second step
 // (?mfa_code=…), and opened directly it is the two-factor authentication settings page.
 export default function Mfa() {
   const returnTo = safeReturnTo();
@@ -75,7 +73,7 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
   };
 
   const withProvider = (provider) => signInWithProvider(provider, returnTo, { manage: true }).catch(setError);
-  const providers = options ? PROVIDERS.filter((provider) => options[provider.flag] ?? provider.id === "google") : [];
+  const providers = options ? PROVIDERS.filter((provider) => Boolean(options[provider.flag])) : [];
 
   return (
     <>
@@ -86,7 +84,6 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
         <div className="space-y-4">
           {providers.map((provider) => (
             <Button key={provider.id} variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => withProvider(provider.id)}>
-              {provider.id === "google" && <GoogleIcon className="w-5 h-5 mr-2" />}
               Continue with {provider.name}
             </Button>
           ))}
