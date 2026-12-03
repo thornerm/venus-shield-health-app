@@ -32,6 +32,10 @@ import JobRunner from "@/pages/orchestration/JobRunner";
 import ExecutionHistory from "@/pages/orchestration/ExecutionHistory";
 import DevOpsHandbook from "@/pages/DevOpsHandbook";
 import RiskScorecard from "@/pages/RiskScorecard";
+import AgentOnboarding from "@/pages/AgentOnboarding";
+import ComplianceOverview from "@/pages/ComplianceOverview";
+import GovernanceStudio from "@/pages/GovernanceStudio";
+import ApprovalQueue from "@/pages/ApprovalQueue";
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -84,6 +88,10 @@ const AuthenticatedApp = () => {
         <Route path="/orchestration/history" element={<ExecutionHistory />} />
         <Route path="/devops-handbook" element={<DevOpsHandbook />} />
         <Route path="/risk-scorecard" element={<RiskScorecard />} />
+        <Route path="/agent-onboarding" element={<AgentOnboarding />} />
+        <Route path="/compliance-overview" element={<ComplianceOverview />} />
+        <Route path="/governance-studio" element={<GovernanceStudio />} />
+        <Route path="/approval-queue" element={<ApprovalQueue />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

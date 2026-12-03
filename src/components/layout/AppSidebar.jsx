@@ -3,6 +3,7 @@ import {
   LayoutDashboard, Bot, ClipboardCheck, Scale, Plug, Bell, ScrollText, TrendingUp,
   FileDown, UserPlus, Users, ScanSearch, Radio, Package, History, Settings2,
   Settings as SettingsIcon, PanelLeftClose, PanelLeftOpen, BookOpen, ShieldCheck,
+  ListChecks, Rocket, Gauge, FlaskConical,
 } from "lucide-react";
 import VenusShieldLogo from "@/components/brand/VenusShieldLogo";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ const GROUPS = [
       { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
       { to: "/passports", label: "AI Agents", icon: Bot },
       { to: "/approvals", label: "Action Review", icon: ClipboardCheck },
+      { to: "/approval-queue", label: "Approval Queue", icon: ListChecks },
       { to: "/policy-manager", label: "Policies", icon: Scale },
       { to: "/integrations", label: "Integrations", icon: Plug },
       { to: "/alerts", label: "Risks & Alerts", icon: Bell },
@@ -24,6 +26,7 @@ const GROUPS = [
     label: "Operations",
     items: [
       { to: "/register", label: "Register Agent", icon: UserPlus },
+      { to: "/agent-onboarding", label: "Agent Onboarding", icon: Rocket },
       { to: "/evaluate", label: "Evaluate Action", icon: ScanSearch },
       { to: "/airtp", label: "AIRTP Session", icon: Radio },
     ],
@@ -32,6 +35,8 @@ const GROUPS = [
     label: "Oversight",
     items: [
       { to: "/audit", label: "Audit Trail", icon: ScrollText },
+      { to: "/compliance-overview", label: "Compliance", icon: Gauge },
+      { to: "/governance-studio", label: "Governance Studio", icon: FlaskConical },
       { to: "/agent-performance", label: "Analytics", icon: TrendingUp },
       { to: "/report-export", label: "Reporting", icon: FileDown },
     ],

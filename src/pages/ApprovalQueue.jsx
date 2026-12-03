@@ -1,0 +1,211 @@
+import { useEffect, useMemo, useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/PageHeader";
+import Panel from "@/components/Panel";
+import QueueItem from "@/components/approval-queue/QueueItem";
+import ReviewPanel from "@/components/ReviewPanel";
+import SkeletonRows from "@/components/SkeletonRows";
+import { approveAgentRequest, approveAction, denyAgentRequest, denyAction } from "@/lib/governance";
+import { useAuth } from "@/lib/AuthContext";
+import { AlertTriangle, CheckCircle2, ClipboardList, RefreshCw, ShieldAlert } from "lucide-react";
+
+const FILTERS = [
+  { value: "all", label: "All pending" },
+  { value: "agent", label: "Passport requests" },
+  { value: "action", label: "Actions" },
+];
+
+const isOverdue = (item) => !!item.deadline && new Date(item.deadline).getTime() < Date.now();
+
+function Counter({ label, value, tone }) {
+  const color = tone === "blocked" ? "text-blocked" : tone === "review" ? "text-review" : "text-foreground";
+  return (
+    <div className="rounded-xl border border-border bg-card p-4 shadow-soft">
+      <div className="vs-eyebrow">{label}</div>
+      <div className={`mt-2 font-heading text-[26px] font-bold leading-none tabular-nums ${color}`}>{value}</div>
+    </div>
+  );
+}
+
+export default function ApprovalQueue() {
+  const { user } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [actions, setActions] = useState([]);
+  const [agents, setAgents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState("all");
+  const [review, setReview] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = async () => {
+    setLoading(true);
+    const [requestPage, actionPage, agentList] = await Promise.all([
+      base44.entities.AgentApprovalRequest.filter({ status: "pending" }, { sort: "-created_date", limit: 100 }),
+      base44.entities.ActionRecord.filter({ status: "pending_approval" }, { sort: "-created_date", limit: 100 }),
+      base44.entities.ShieldAgent.list(),
+    ]);
+    setRequests(requestPage?.items || []);
+    setActions(actionPage?.items || []);
+    setAgents(agentList || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const actor = user
+    ? { id: user.id, name: user.full_name, email: user.email, display: `${user.full_name || ""} <${user.email || ""}>`.trim(), role: user.role }
+    : null;
+  const canDecide = actor?.role === "admin";
+  const canApproveAgent = (r) =>
+    canDecide && r.requested_by !== actor?.display && (!r.owner_email || !actor?.email || actor.email.toLowerCase() !== r.owner_email.toLowerCase());
+  const canApproveAction = (a) => canDecide && a.requested_by !== actor?.display;
+
+  const queue = useMemo(() => {
+    const all = [
+      ...requests.map((item) => ({ kind: "agent", item })),
+      ...actions.map((item) => ({ kind: "action", item })),
+    ];
+    const filtered = filter === "all" ? all : all.filter((e) => e.kind === filter);
+    // Overdue first, then oldest — the backlog that has waited longest leads.
+    return filtered.sort((x, y) => {
+      const ox = isOverdue(x.item) ? 0 : 1;
+      const oy = isOverdue(y.item) ? 0 : 1;
+      if (ox !== oy) return ox - oy;
+      return new Date(x.item.created_date || 0) - new Date(y.item.created_date || 0);
+    });
+  }, [requests, actions, filter]);
+
+  const overdueCount = [...requests, ...actions].filter(isOverdue).length;
+
+  const removeEntry = (entry) => {
+    if (entry.kind === "agent") setRequests((prev) => prev.filter((r) => r.id !== entry.item.id));
+    else setActions((prev) => prev.filter((a) => a.id !== entry.item.id));
+  };
+
+  const run = async (fn, entry) => {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fn();
+      if (res?.ok === false) setError(res.error || "Decision failed.");
+      else {
+        removeEntry(entry);
+        setReview(null);
+      }
+    } catch (e) {
+      setError(e?.message || "Decision failed.");
+    }
+    setBusy(false);
+  };
+
+  const handleApprove = (reason) => {
+    if (!review) return;
+    const { kind, item } = review;
+    if (kind === "agent") run(() => approveAgentRequest(item.id, actor, reason), review);
+    else run(() => approveAction(item.id, actor, reason), review);
+  };
+
+  const handleDeny = (reason) => {
+    if (!review) return;
+    const { kind, item } = review;
+    if (kind === "agent") run(() => denyAgentRequest(item.id, actor, reason), review);
+    else run(() => denyAction(item.id, actor, reason), review);
+  };
+
+  const reviewItem = review?.item;
+  const reviewCanApprove = review ? (review.kind === "agent" ? canApproveAgent(reviewItem) : canApproveAction(reviewItem)) : false;
+  const reviewBlockedReason = !canDecide
+    ? "Only a governance admin can approve or deny."
+    : "You cannot approve your own request — another admin must review it.";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Approval Queue"
+        subtitle="Every pending passport request and escalated action in one place, oldest first, for rapid administrator review."
+        actions={
+          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+          </Button>
+        }
+      />
+
+      {!canDecide && !loading && (
+        <div className="flex items-start gap-2 rounded-xl border border-review/30 bg-review/10 px-4 py-2.5 text-sm text-review">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          You can review every item, but only a governance admin can record a decision.
+        </div>
+      )}
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-blocked/30 bg-blocked/10 px-4 py-2.5 text-sm text-blocked">
+          <AlertTriangle className="h-4 w-4 shrink-0" />{error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Counter label="Awaiting decision" value={requests.length + actions.length} />
+        <Counter label="Overdue" value={overdueCount} tone={overdueCount > 0 ? "blocked" : undefined} />
+        <Counter label="Passport requests" value={requests.length} tone="review" />
+        <Counter label="Escalated actions" value={actions.length} tone="review" />
+      </div>
+
+      <Panel
+        title="Unified Queue"
+        description="Approve or deny with a required reason. Every decision is preserved in the audit trail."
+        icon={ClipboardList}
+        contentClassName="p-0"
+        action={
+          <div className="flex flex-wrap items-center gap-1.5">
+            {FILTERS.map((f) => (
+              <Button
+                key={f.value}
+                size="sm"
+                variant={filter === f.value ? "default" : "outline"}
+                className="h-8"
+                onClick={() => setFilter(f.value)}
+              >
+                {f.label}
+              </Button>
+            ))}
+          </div>
+        }
+      >
+        {loading ? (
+          <SkeletonRows rows={6} />
+        ) : queue.length === 0 ? (
+          <div className="flex flex-col items-center px-5 py-14 text-center text-sm text-muted-foreground">
+            <CheckCircle2 className="mb-2 h-8 w-8 text-allow/70" />
+            {filter === "all" ? "The queue is clear. Nothing is waiting on a human decision." : "No items in this view."}
+          </div>
+        ) : (
+          queue.map((entry) => (
+            <QueueItem
+              key={`${entry.kind}-${entry.item.id}`}
+              kind={entry.kind}
+              item={entry.item}
+              onReview={() => setReview(entry)}
+              canApprove={entry.kind === "agent" ? canApproveAgent(entry.item) : canApproveAction(entry.item)}
+              blockedReason={reviewBlockedReason}
+            />
+          ))
+        )}
+      </Panel>
+
+      <ReviewPanel
+        open={!!review}
+        onOpenChange={(open) => !open && setReview(null)}
+        item={reviewItem}
+        kind={review?.kind}
+        passport={review?.kind === "action" ? agents.find((a) => a.agent_id === reviewItem?.agent_id) : null}
+        onApprove={handleApprove}
+        onDeny={handleDeny}
+        canApprove={reviewCanApprove}
+        cannotApproveReason={reviewBlockedReason}
+        busy={busy}
+      />
+    </div>
+  );
+}
