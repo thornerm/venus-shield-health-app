@@ -8,6 +8,7 @@ import { RiskBadge } from "@/components/VerdictBadge";
 import { riskForAgent } from "@/lib/governance";
 import { ageLabel } from "@/lib/metrics";
 import { Search, RefreshCw, UserPlus, Bot, ArrowRight, ShieldCheck } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 /** Presentational status derived from the passport's real review + active state. */
@@ -45,6 +46,18 @@ export default function AgentPassports() {
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
+
+  const [togglingId, setTogglingId] = useState(null);
+  const toggleActive = async (ag, next) => {
+    setTogglingId(ag.id);
+    try {
+      await base44.functions.invoke("set-agent-active", { agent_record_id: ag.id, is_active: next });
+      setAgents((list) => list.map((x) => (x.id === ag.id ? { ...x, is_active: next } : x)));
+    } catch {
+      await load();
+    }
+    setTogglingId(null);
+  };
 
   // Re-sync when the top-bar search hands over a new term while already here.
   useEffect(() => { setQ(urlQ); }, [urlQ]);
@@ -124,13 +137,13 @@ export default function AgentPassports() {
             <table className="w-full min-w-[880px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  {["Agent", "Purpose", "Status", "Risk", "Last activity", ""].map((h, i) => (
+                  {["Agent", "Purpose", "Status", "Risk", "Last activity", "Active", ""].map((h, i) => (
                     <th
                       key={h || i}
                       className={cn(
                         "px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground",
                         i === 2 && "min-w-[180px]",
-                        i === 5 && "sticky right-0 z-20 bg-card text-right"
+                        i === 6 && "sticky right-0 z-20 bg-card text-right"
                       )}
                     >
                       {h}
@@ -175,6 +188,14 @@ export default function AgentPassports() {
                       <td className="px-5 py-3.5"><RiskBadge level={risk.level} /></td>
                       <td className="px-5 py-3.5 text-[13px] text-muted-foreground">
                         {last ? ageLabel(new Date(last).toISOString()) : <span className="text-muted-foreground/70">No activity</span>}
+                      </td>
+                      <td className="px-5 py-3.5" onClick={(e) => e.stopPropagation()}>
+                        <Switch
+                          checked={ag.is_active !== false}
+                          onCheckedChange={(next) => toggleActive(ag, next)}
+                          disabled={togglingId === ag.id}
+                          aria-label={`Activate or deactivate ${ag.name}`}
+                        />
                       </td>
                       <td className="sticky right-0 z-10 bg-card px-5 py-3.5 text-right">
                         <Link
