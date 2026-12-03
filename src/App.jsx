@@ -36,9 +36,15 @@ import AgentOnboarding from "@/pages/AgentOnboarding";
 import ComplianceOverview from "@/pages/ComplianceOverview";
 import GovernanceStudio from "@/pages/GovernanceStudio";
 import ApprovalQueue from "@/pages/ApprovalQueue";
+import Unsubscribe from "@/pages/Unsubscribe";
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+
+  // Public unsubscribe page: reachable signed out, outside the app shell and nav.
+  if (window.location.pathname.replace(/\/+$/, "") === "/unsubscribe") {
+    return <Unsubscribe />;
+  }
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
