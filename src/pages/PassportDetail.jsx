@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import AgentActiveControl from "@/components/passport/AgentActiveControl";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { VerdictBadge, StatusBadge } from "@/components/VerdictBadge";
 import AutonomyBadge from "@/components/AutonomyBadge";
@@ -60,15 +60,9 @@ export default function PassportDetail() {
     if (res?.ok === false) setError(res.error);
     setReason(""); setRenewDate(""); setShowRenew(false); setBusy(""); load();
   };
-  const onToggleActive = async (nextActive) => {
-    setBusy("active"); setError("");
-    try {
-      await base44.functions.invoke("set-agent-active", { agent_record_id: agent.id, is_active: nextActive });
-      await load();
-    } catch (e) {
-      setError(e?.response?.data?.error || e?.message || "Could not update the agent status.");
-    }
-    setBusy("");
+  const onActiveUpdated = async (updated) => {
+    setAgent((current) => ({ ...current, ...updated }));
+    await load();
   };
 
   if (loading) return <div className="py-16 text-center text-sm text-muted-foreground">Loading passport…</div>;
@@ -96,18 +90,13 @@ export default function PassportDetail() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Active</span>
-            <Switch
-              checked={agent.is_active !== false}
-              onCheckedChange={onToggleActive}
-              disabled={busy === "active"}
-              aria-label="Activate or deactivate this agent"
-            />
-          </div>
           <AutonomyBadge level={agent.autonomy_level} />
-          {!agent.is_active && <span className="inline-flex rounded-full bg-blocked/10 px-2.5 py-0.5 text-xs font-medium text-blocked">Revoked</span>}
+          {agent.is_active === false && <span className="inline-flex rounded-full bg-blocked/10 px-2.5 py-0.5 text-xs font-medium text-blocked">Revoked</span>}
         </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <AgentActiveControl agent={agent} onUpdated={onActiveUpdated} />
       </div>
 
       {error && <div className="flex items-center gap-2 rounded-md bg-blocked/10 px-3 py-2 text-sm text-blocked"><AlertTriangle className="h-4 w-4" />{error}</div>}

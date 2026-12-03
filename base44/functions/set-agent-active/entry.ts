@@ -20,13 +20,15 @@ export default async function (req) {
     const body = await req.json().catch(() => ({}));
     const recordId = body?.agent_record_id;
     const isActive = body?.is_active;
-    if (!recordId || typeof isActive !== "boolean") {
+    if (typeof recordId !== "string" || !recordId.trim() || recordId.length > 128 || typeof isActive !== "boolean") {
       return json({ error: "agent_record_id and is_active (boolean) are required" }, 400);
     }
 
+    // Resolve access as the caller before elevating this one runtime-state write.
+    // Governance members can manage passports they can read, not arbitrary IDs.
+    const agent = await base44.entities.ShieldAgent.get(recordId).catch((e) => (e.status === 404 || e.status === 403 ? null : Promise.reject(e)));
+    if (!agent) return json({ error: "Passport not found or access denied" }, 404);
     const db = base44.asServiceRole.entities;
-    const agent = await db.ShieldAgent.get(recordId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
-    if (!agent) return json({ error: "Passport not found" }, 404);
 
     const history = Array.isArray(agent.version_history) ? agent.version_history : [];
     const updated = await db.ShieldAgent.update(recordId, {

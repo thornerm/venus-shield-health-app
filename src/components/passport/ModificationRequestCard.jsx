@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { FINANCIAL_LIMIT_MODES } from "@/lib/governance";
+import { generateRequestUid } from "@/lib/metrics";
 import { PencilLine, CheckCircle2 } from "lucide-react";
 
 const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
@@ -38,10 +39,18 @@ export default function ModificationRequestCard({ agent, user, onSubmitted }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
+    if (!user?.id) {
+      setMsg({ ok: false, text: "Sign in before requesting a passport modification." });
+      return;
+    }
     setBusy(true);
+    setMsg(null);
+    const requestUid = generateRequestUid("REQ");
     try {
       await base44.entities.AgentApprovalRequest.create({
         request_type: "modified_passport",
+        request_uid: requestUid,
         agent_id: agent.agent_id,
         name: agent.name,
         owner_name: agent.owner_name,
@@ -54,17 +63,19 @@ export default function ModificationRequestCard({ agent, user, onSubmitted }) {
         prohibited_actions: list(form.prohibited_actions),
         data_permissions: list(form.data_permissions),
         notes: form.notes.trim(),
-        requested_by: `${user?.full_name || ""} <${user?.email || ""}>`.trim(),
+        requested_by: `${user.full_name || ""} <${user.email}>`.trim(),
         status: "pending",
         approval_token: "tok_" + Math.random().toString(36).slice(2, 12),
       });
-      setMsg({ ok: true });
+      setMsg({ ok: true, requestUid });
       setOpen(false);
-      onSubmitted?.();
     } catch (err) {
-      setMsg({ ok: false, text: err?.message || "Submission failed." });
+      setMsg({ ok: false, text: err?.response?.data?.error || err?.message || "Submission failed." });
+      return;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
+    await onSubmitted?.();
   };
 
   return (
@@ -74,8 +85,8 @@ export default function ModificationRequestCard({ agent, user, onSubmitted }) {
         <CardDescription className="text-xs">Propose changes to autonomy, systems, limits or prohibited actions. Changes apply only after a different approver signs off.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {msg?.ok && <div className="flex items-center gap-2 rounded-md bg-allow/10 px-3 py-2 text-sm text-allow"><CheckCircle2 className="h-4 w-4" /> Modification request submitted. It is now pending review in Approvals.</div>}
-        {msg?.ok === false && <div className="rounded-md bg-blocked/10 px-3 py-2 text-sm text-blocked">{msg.text}</div>}
+        {msg?.ok && <div role="status" className="flex items-center gap-2 rounded-md bg-allow/10 px-3 py-2 text-sm text-allow"><CheckCircle2 className="h-4 w-4 shrink-0" /> Modification request {msg.requestUid} submitted. It is now pending review in Approvals.</div>}
+        {msg?.ok === false && <div role="alert" className="rounded-md bg-blocked/10 px-3 py-2 text-sm text-blocked">{msg.text}</div>}
         {!open ? (
           <Button variant="outline" size="sm" onClick={start}><PencilLine className="mr-1 h-4 w-4" /> Request Modification</Button>
         ) : (
