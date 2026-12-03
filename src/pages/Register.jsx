@@ -10,6 +10,9 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import MfaFlow from "@/components/MfaFlow";
+import { MfaScreen } from "@/components/MfaParts";
+import { signInWithProvider } from "@/lib/authMfaFlow";
 
 export default function Register() {
   const [email, setEmail] = useState("");
@@ -19,6 +22,7 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
+  const [challenge, setChallenge] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,6 +47,10 @@ export default function Register() {
     setLoading(true);
     try {
       const result = await base44.auth.verifyOtp({ email, otpCode });
+      if (result?.mfa_required) {
+        setChallenge(result);
+        return;
+      }
       if (result?.access_token) {
         base44.auth.setToken(result.access_token);
       }
@@ -68,8 +76,17 @@ export default function Register() {
   };
 
   const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", safeReturnTo());
+    setError("");
+    signInWithProvider("google", safeReturnTo()).catch((err) => setError(err.message || "Google sign-in is unavailable."));
   };
+
+  if (challenge) {
+    return (
+      <MfaScreen>
+        <MfaFlow challenge={challenge} returnTo={safeReturnTo()} />
+      </MfaScreen>
+    );
+  }
 
   if (showOtp) {
     return (

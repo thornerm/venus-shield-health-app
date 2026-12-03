@@ -25,7 +25,7 @@ const GROUPS = [
   {
     label: "Operations",
     items: [
-      { to: "/register", label: "Register Agent", icon: UserPlus },
+      { to: "/register-agent", label: "Register Agent", icon: UserPlus },
       { to: "/agent-onboarding", label: "Agent Onboarding", icon: Rocket },
       { to: "/evaluate", label: "Evaluate Action", icon: ScanSearch },
       { to: "/airtp", label: "AIRTP Session", icon: Radio },

@@ -232,7 +232,7 @@ export default function JobRunner() {
               ) : (
                 <p className="flex items-center gap-1.5 text-xs text-review">
                   <AlertTriangle className="h-3.5 w-3.5" /> No passport matches “{prompt.agent_type || "unset"}” —{" "}
-                  <Link to="/register" className="underline">register the agent</Link>
+                  <Link to="/register-agent" className="underline">register the agent</Link>
                 </p>
               )}
             </div>

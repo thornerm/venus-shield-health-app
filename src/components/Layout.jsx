@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import AppSidebar from "@/components/layout/AppSidebar";
@@ -13,7 +13,8 @@ const COLLAPSE_KEY = "venusShield.sidebarCollapsed";
 const NARROW_QUERY = "(max-width: 1279px)";
 
 export default function Layout() {
-  const { isAuthenticated, authChecked, navigateToLogin } = useAuth();
+  const { isAuthenticated, authChecked } = useAuth();
+  const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; }
@@ -35,8 +36,8 @@ export default function Layout() {
 
   // Layout-level guard: every screen inside this shell requires a signed-in user.
   useEffect(() => {
-    if (authChecked && !isAuthenticated) navigateToLogin();
-  }, [authChecked, isAuthenticated, navigateToLogin]);
+    if (authChecked && !isAuthenticated) navigate("/login", { replace: true });
+  }, [authChecked, isAuthenticated, navigate]);
 
   const railCollapsed = collapsed || narrow;
 

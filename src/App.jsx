@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -37,13 +37,38 @@ import ComplianceOverview from "@/pages/ComplianceOverview";
 import GovernanceStudio from "@/pages/GovernanceStudio";
 import ApprovalQueue from "@/pages/ApprovalQueue";
 import Unsubscribe from "@/pages/Unsubscribe";
+import Login from "@/pages/Login";
+import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
+import Mfa from "@/pages/Mfa";
+import ProtectedRoute from "@/components/ProtectedRoute";
+
+const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password", "/mfa"];
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
+
+  const location = useLocation();
+  const path = location.pathname.replace(/\/+$/, "") || "/";
 
   // Public unsubscribe page: reachable signed out, outside the app shell and nav.
-  if (window.location.pathname.replace(/\/+$/, "") === "/unsubscribe") {
+  if (path === "/unsubscribe") {
     return <Unsubscribe />;
+  }
+
+  // Auth screens render before any auth check, so they stay reachable signed out.
+  if (AUTH_PATHS.includes(path)) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/mfa" element={<Mfa />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
   }
 
   // Show loading spinner while checking app public settings or auth
@@ -60,15 +85,15 @@ const AuthenticatedApp = () => {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
-      navigateToLogin();
-      return null;
+      // Sign-in required: show the app's own login page.
+      return <Navigate to="/login" replace />;
     }
   }
 
   // Render the main app
   return (
     <Routes>
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/passports" element={<AgentPassports />} />
@@ -77,7 +102,7 @@ const AuthenticatedApp = () => {
         <Route path="/airtp" element={<AirtpSession />} />
         <Route path="/approvals" element={<Approvals />} />
         <Route path="/audit" element={<AuditTrail />} />
-        <Route path="/register" element={<RegisterAgent />} />
+        <Route path="/register-agent" element={<RegisterAgent />} />
         <Route path="/policy-manager" element={<PolicyManager />} />
         <Route path="/policy-details/:id" element={<PolicyDetails />} />
         <Route path="/integrations" element={<Integrations />} />
@@ -98,6 +123,7 @@ const AuthenticatedApp = () => {
         <Route path="/compliance-overview" element={<ComplianceOverview />} />
         <Route path="/governance-studio" element={<GovernanceStudio />} />
         <Route path="/approval-queue" element={<ApprovalQueue />} />
+      </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

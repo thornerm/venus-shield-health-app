@@ -86,7 +86,7 @@ export default function AgentPassports() {
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
           <Button asChild size="sm">
-            <Link to="/register"><UserPlus className="mr-2 h-4 w-4" />New Agent</Link>
+            <Link to="/register-agent"><UserPlus className="mr-2 h-4 w-4" />New Agent</Link>
           </Button>
           <Button variant="outline" size="sm" onClick={load} disabled={loading}>
             <RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />
@@ -120,7 +120,7 @@ export default function AgentPassports() {
             </div>
             {agents.length === 0 && (
               <Button asChild size="sm" variant="outline">
-                <Link to="/register">Register the first agent</Link>
+                <Link to="/register-agent">Register the first agent</Link>
               </Button>
             )}
           </div>
