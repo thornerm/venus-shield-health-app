@@ -13,13 +13,13 @@ function when(conv) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export default function ConversationRail({ conversations, activeId, onSelect, onNew, loading }) {
+export default function ConversationRail({ conversations, activeId, onSelect, onNew, loading, label = "Conversations" }) {
   return (
     <aside className="vs-card flex max-h-56 flex-col overflow-hidden lg:max-h-none">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-3">
         <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           <MessagesSquare className="h-3.5 w-3.5" />
-          Reviews
+          {label}
         </span>
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onNew} aria-label="Start a new review">
           <MessageSquarePlus className="h-4 w-4" />

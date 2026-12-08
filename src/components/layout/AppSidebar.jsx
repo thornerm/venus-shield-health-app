@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Bot, ClipboardCheck, Scale, Plug, Bell, ScrollText, TrendingUp,
   FileDown, UserPlus, Users, ScanSearch, Radio, Package, History, Settings2,
   Settings as SettingsIcon, PanelLeftClose, PanelLeftOpen, BookOpen, ShieldCheck,
-  ListChecks, Rocket, Gauge, FlaskConical, Sparkles,
+  ListChecks, Rocket, Gauge, FlaskConical, Sparkles, Wand2,
 } from "lucide-react";
 import VenusShieldLogo from "@/components/brand/VenusShieldLogo";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ const GROUPS = [
     items: [
       { to: "/register-agent", label: "Register Agent", icon: UserPlus },
       { to: "/agent-onboarding", label: "Agent Onboarding", icon: Rocket },
+      { to: "/agent-advisor", label: "Agent Setup Advisor", icon: Wand2 },
       { to: "/evaluate", label: "Evaluate Action", icon: ScanSearch },
       { to: "/airtp", label: "AIRTP Session", icon: Radio },
     ],
