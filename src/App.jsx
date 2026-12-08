@@ -17,6 +17,7 @@ import AuditTrail from "@/pages/AuditTrail";
 import RegisterAgent from "@/pages/RegisterAgent";
 import PolicyManager from "@/pages/PolicyManager";
 import PolicyDetails from "@/pages/PolicyDetails";
+import PolicyAdvisor from "@/pages/PolicyAdvisor";
 import Integrations from "@/pages/Integrations";
 import IntegrationDetail from "@/pages/IntegrationDetail";
 import Alerts from "@/pages/Alerts";
@@ -112,6 +113,7 @@ const AuthenticatedApp = () => {
         <Route path="/register-agent" element={<RegisterAgent />} />
         <Route path="/policy-manager" element={<PolicyManager />} />
         <Route path="/policy-details/:id" element={<PolicyDetails />} />
+        <Route path="/policy-advisor" element={<PolicyAdvisor />} />
         <Route path="/integrations" element={<Integrations />} />
         <Route path="/integrations/:system" element={<IntegrationDetail />} />
         <Route path="/alerts" element={<Alerts />} />

@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Bot, ClipboardCheck, Scale, Plug, Bell, ScrollText, TrendingUp,
   FileDown, UserPlus, Users, ScanSearch, Radio, Package, History, Settings2,
   Settings as SettingsIcon, PanelLeftClose, PanelLeftOpen, BookOpen, ShieldCheck,
-  ListChecks, Rocket, Gauge, FlaskConical,
+  ListChecks, Rocket, Gauge, FlaskConical, Sparkles,
 } from "lucide-react";
 import VenusShieldLogo from "@/components/brand/VenusShieldLogo";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ const GROUPS = [
       { to: "/approvals", label: "Action Review", icon: ClipboardCheck },
       { to: "/approval-queue", label: "Approval Queue", icon: ListChecks },
       { to: "/policy-manager", label: "Policies", icon: Scale },
+      { to: "/policy-advisor", label: "Policy Advisor", icon: Sparkles },
       { to: "/integrations", label: "Integrations", icon: Plug },
       { to: "/alerts", label: "Risks & Alerts", icon: Bell },
     ],
