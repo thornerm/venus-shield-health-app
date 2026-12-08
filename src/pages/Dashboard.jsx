@@ -15,6 +15,7 @@ import SkeletonRows from "@/components/SkeletonRows";
 import { Skeleton } from "@/components/ui/skeleton";
 import RiskOverview from "@/components/dashboard/RiskOverview";
 import RiskStatusChart from "@/components/dashboard/RiskStatusChart";
+import SpendWarnings from "@/components/dashboard/SpendWarnings";
 import DecisionSummary from "@/components/dashboard/DecisionSummary";
 import { riskForAgent } from "@/lib/governance";
 import { fetchAll } from "@/lib/fetchAll";
@@ -67,7 +68,7 @@ export default function Dashboard() {
     const [a, r, ar] = await Promise.all([
       fetchAll(base44.entities.ShieldAgent),
       base44.entities.AgentApprovalRequest.list("-created_date", 200),
-      base44.entities.ActionRecord.list("-created_date", 500),
+      fetchAll(base44.entities.ActionRecord, {}, { sort: "-created_date" }),
     ]);
     setAgents(a || []);
     setRequests(r || []);
@@ -94,6 +95,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <DashboardHero onRefresh={load} loading={loading} />
+
+      <SpendWarnings agents={agents} actions={actions} loading={loading} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
