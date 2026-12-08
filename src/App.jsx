@@ -37,6 +37,7 @@ import ComplianceOverview from "@/pages/ComplianceOverview";
 import GovernanceStudio from "@/pages/GovernanceStudio";
 import ApprovalQueue from "@/pages/ApprovalQueue";
 import Unsubscribe from "@/pages/Unsubscribe";
+import OAuthConsent from "@/pages/OAuthConsent";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
@@ -55,6 +56,12 @@ const AuthenticatedApp = () => {
   // Public unsubscribe page: reachable signed out, outside the app shell and nav.
   if (path === "/unsubscribe") {
     return <Unsubscribe />;
+  }
+
+  // MCP consent page: it gates on the session itself and must keep the `ctx`
+  // handle intact, so it renders outside every auth guard and the app shell.
+  if (path === "/oauth/consent") {
+    return <OAuthConsent />;
   }
 
   // Auth screens render before any auth check, so they stay reachable signed out.
