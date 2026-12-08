@@ -14,6 +14,7 @@ import RecentActionsPanel from "@/components/dashboard/RecentActionsPanel";
 import SkeletonRows from "@/components/SkeletonRows";
 import { Skeleton } from "@/components/ui/skeleton";
 import RiskOverview from "@/components/dashboard/RiskOverview";
+import RiskStatusChart from "@/components/dashboard/RiskStatusChart";
 import DecisionSummary from "@/components/dashboard/DecisionSummary";
 import { riskForAgent } from "@/lib/governance";
 import { fetchAll } from "@/lib/fetchAll";
@@ -134,6 +135,8 @@ export default function Dashboard() {
         </div>
         <RiskOverview agents={agents} actions={fActions} />
       </div>
+
+      <RiskStatusChart agents={agents} actions={fActions} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2">
