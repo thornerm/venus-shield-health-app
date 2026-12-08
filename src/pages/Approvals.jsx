@@ -9,6 +9,7 @@ import TabBar from "@/components/TabBar";
 import ReviewPanel from "@/components/ReviewPanel";
 import BulkApprovalBar from "@/components/BulkApprovalBar";
 import { approveAgentRequest, denyAgentRequest, approveAction, denyAction } from "@/lib/governance";
+import { fetchAll } from "@/lib/fetchAll";
 import { useAuth } from "@/lib/AuthContext";
 import { displayUid, ageLabel, fmtDate, deadlineStatus, approvalExpirationStatus } from "@/lib/metrics";
 import { ClipboardCheck, ShieldCheck, RefreshCw, AlertTriangle, Check, X, Eye } from "lucide-react";
@@ -43,8 +44,8 @@ export default function Approvals() {
   const loadQueue = async () => {
     setQueueLoading(true);
     const [r, ag, agg] = await Promise.all([
-      base44.entities.AgentApprovalRequest.filter({ status: "pending" }),
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.AgentApprovalRequest, { status: "pending" }, { sort: "-created_date" }),
+      fetchAll(base44.entities.ShieldAgent),
       base44.entities.ActionRecord.aggregate({ groupBy: "status" }),
     ]);
     setRequests(r || []);

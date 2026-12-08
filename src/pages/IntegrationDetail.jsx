@@ -9,6 +9,7 @@ import SystemPoliciesPanel from "@/components/integrations/SystemPoliciesPanel";
 import SystemActivityPanel from "@/components/integrations/SystemActivityPanel";
 import { deriveSystems, systemKey } from "@/lib/integrations";
 import { ageLabel } from "@/lib/metrics";
+import { fetchAll } from "@/lib/fetchAll";
 import { ArrowLeft, Plug, Users, Activity, Ban, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,9 +24,9 @@ export default function IntegrationDetail() {
   const load = async () => {
     setLoading(true);
     const [ag, ar, po] = await Promise.all([
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.ShieldAgent),
       base44.entities.ActionRecord.list("-created_date", 500),
-      base44.entities.ShieldPolicy.list(),
+      fetchAll(base44.entities.ShieldPolicy),
     ]);
     setAgents(ag || []);
     setActions(ar || []);

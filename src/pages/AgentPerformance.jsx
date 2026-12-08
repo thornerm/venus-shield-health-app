@@ -11,6 +11,7 @@ import BlastRadiusDistribution from "@/components/analytics/BlastRadiusDistribut
 import AgentPerformanceTable from "@/components/analytics/AgentPerformanceTable";
 import { riskForAgent } from "@/lib/governance";
 import { verdictCounts, applyFilters, firstPassAllowRate, executionSuccessRate, freshnessLabel } from "@/lib/metrics";
+import { fetchAll } from "@/lib/fetchAll";
 import { RefreshCw, FileDown } from "lucide-react";
 
 export default function AgentPerformance() {
@@ -24,7 +25,7 @@ export default function AgentPerformance() {
     setLoading(true);
     const [a, ag] = await Promise.all([
       base44.entities.ActionRecord.list("-created_date", 500),
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.ShieldAgent),
     ]);
     setActions(a || []);
     setAgents(ag || []);

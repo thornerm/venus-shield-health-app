@@ -7,6 +7,7 @@ import AutonomyBadge from "@/components/AutonomyBadge";
 import { RiskBadge } from "@/components/VerdictBadge";
 import { riskForAgent } from "@/lib/governance";
 import { ageLabel } from "@/lib/metrics";
+import { fetchAll } from "@/lib/fetchAll";
 import { Search, RefreshCw, UserPlus, Bot, ArrowRight, ShieldCheck } from "lucide-react";
 import AgentActiveControl from "@/components/passport/AgentActiveControl";
 import { cn } from "@/lib/utils";
@@ -38,7 +39,7 @@ export default function AgentPassports() {
   const load = async () => {
     setLoading(true);
     const [a, ar] = await Promise.all([
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.ShieldAgent),
       base44.entities.ActionRecord.list("-created_date", 500),
     ]);
     setAgents(a || []);

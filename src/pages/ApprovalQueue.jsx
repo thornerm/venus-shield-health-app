@@ -7,6 +7,7 @@ import QueueItem from "@/components/approval-queue/QueueItem";
 import ReviewPanel from "@/components/ReviewPanel";
 import SkeletonRows from "@/components/SkeletonRows";
 import { approveAgentRequest, approveAction, denyAgentRequest, denyAction } from "@/lib/governance";
+import { fetchAll } from "@/lib/fetchAll";
 import { useAuth } from "@/lib/AuthContext";
 import { AlertTriangle, CheckCircle2, ClipboardList, RefreshCw, ShieldAlert } from "lucide-react";
 
@@ -44,7 +45,7 @@ export default function ApprovalQueue() {
     const [requestPage, actionPage, agentList] = await Promise.all([
       base44.entities.AgentApprovalRequest.filter({ status: "pending" }, { sort: "-created_date", limit: 100 }),
       base44.entities.ActionRecord.filter({ status: "pending_approval" }, { sort: "-created_date", limit: 100 }),
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.ShieldAgent),
     ]);
     setRequests(requestPage?.items || []);
     setActions(actionPage?.items || []);

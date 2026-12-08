@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import RiskOverview from "@/components/dashboard/RiskOverview";
 import DecisionSummary from "@/components/dashboard/DecisionSummary";
 import { riskForAgent } from "@/lib/governance";
+import { fetchAll } from "@/lib/fetchAll";
 import {
   verdictCounts, statusCounts, requestStatusCounts, applyFilters,
   freshnessLabel, firstPassAllowRate, METRIC_DEFINITIONS,
@@ -63,7 +64,7 @@ export default function Dashboard() {
   const load = async () => {
     setLoading(true);
     const [a, r, ar] = await Promise.all([
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.ShieldAgent),
       base44.entities.AgentApprovalRequest.list("-created_date", 200),
       base44.entities.ActionRecord.list("-created_date", 500),
     ]);

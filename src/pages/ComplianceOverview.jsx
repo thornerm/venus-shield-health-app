@@ -9,6 +9,7 @@ import BreachTable from "@/components/compliance/BreachTable";
 import HealthChecks from "@/components/compliance/HealthChecks";
 import SkeletonCards from "@/components/SkeletonCards";
 import { executionSuccessRate, firstPassAllowRate, verdictCounts } from "@/lib/metrics";
+import { fetchAll } from "@/lib/fetchAll";
 import { Activity, Ban, Gauge, RefreshCw, ScrollText, ShieldCheck } from "lucide-react";
 
 const WEEK = 7 * 86400000;
@@ -24,9 +25,9 @@ export default function ComplianceOverview() {
     setLoading(true);
     const [actionPage, agentList, requestPage, policyList] = await Promise.all([
       base44.entities.ActionRecord.filter({}, { sort: "-created_date", limit: 500 }),
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.ShieldAgent),
       base44.entities.AgentApprovalRequest.filter({}, { sort: "-created_date", limit: 200 }),
-      base44.entities.ShieldPolicy.list(),
+      fetchAll(base44.entities.ShieldPolicy),
     ]);
     setActions(actionPage?.items || []);
     setAgents(agentList || []);

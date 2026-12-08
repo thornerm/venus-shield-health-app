@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import PageHeader from "@/components/PageHeader";
 import Panel from "@/components/Panel";
 import { deriveSystems } from "@/lib/integrations";
+import { fetchAll } from "@/lib/fetchAll";
 import { Save, CheckCircle2, Mail, Bell, Building2, UserRound, RotateCcw, Users, ShieldCheck, Plug, ArrowRight } from "lucide-react";
 
 const DEFAULT_PREFS = { approval_emails: true, blocked_alerts: true, weekly_summary: false };
@@ -69,7 +70,7 @@ export default function AccountSettings() {
   }, []);
 
   useEffect(() => {
-    Promise.all([base44.entities.ShieldAgent.list(), base44.entities.ShieldPolicy.list()])
+    Promise.all([fetchAll(base44.entities.ShieldAgent), fetchAll(base44.entities.ShieldPolicy)])
       .then(([ag, po]) => {
         const derived = deriveSystems({ agents: ag || [], policies: po || [] });
         setServices({

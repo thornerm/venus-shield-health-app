@@ -11,6 +11,7 @@ import ConnectAgentCard from "@/components/integrations/ConnectAgentCard";
 import SkeletonCards from "@/components/SkeletonCards";
 import SkeletonRows from "@/components/SkeletonRows";
 import { deriveSystems, systemKey } from "@/lib/integrations";
+import { fetchAll } from "@/lib/fetchAll";
 
 // Runtime evaluations are everything an agent asked for itself — not the sandbox.
 const RUNTIME_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -43,9 +44,9 @@ export default function Integrations() {
     setLoading(true);
     const since = new Date(Date.now() - RUNTIME_WINDOW_MS).toISOString();
     const [ag, ar, po, rt] = await Promise.all([
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.ShieldAgent),
       base44.entities.ActionRecord.list("-created_date", 500),
-      base44.entities.ShieldPolicy.list(),
+      fetchAll(base44.entities.ShieldPolicy),
       // Runtime traffic is counted by the server, not derived from the loaded page.
       base44.entities.ActionRecord.aggregate({
         query: { created_date: { $gte: since }, source: { $in: RUNTIME_SOURCES } },

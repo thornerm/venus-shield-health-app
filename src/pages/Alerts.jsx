@@ -10,6 +10,7 @@ import AlertTable from "@/components/alerts/AlertTable";
 import ViolationTrends from "@/components/alerts/ViolationTrends";
 import SkeletonRows from "@/components/SkeletonRows";
 import { ALERT_KINDS, deriveAlerts } from "@/lib/alerts";
+import { fetchAll } from "@/lib/fetchAll";
 import { Ban, AlertTriangle, ShieldAlert, Bell, Search, RefreshCw, List, LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +30,7 @@ export default function Alerts() {
     const [ar, rq, ag] = await Promise.all([
       base44.entities.ActionRecord.list("-created_date", 500),
       base44.entities.AgentApprovalRequest.list("-created_date", 200),
-      base44.entities.ShieldAgent.list(),
+      fetchAll(base44.entities.ShieldAgent),
     ]);
     setActions(ar || []);
     setRequests(rq || []);
