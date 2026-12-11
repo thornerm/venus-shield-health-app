@@ -11,9 +11,17 @@ function triggerDownload(filename, text) {
   URL.revokeObjectURL(url);
 }
 
+// Spreadsheet apps treat a cell starting with =, +, -, @, tab or CR as a formula.
+const FORMULA_LEAD = /^[=+\-@\t\r]/;
+
 /** Rows of raw values -> a quoted CSV file. */
 export function downloadCsv(filename, headers, rows) {
-  const cell = (c) => `"${String(c ?? "").replace(/"/g, '""')}"`;
+  const cell = (c) => {
+    const raw = String(c ?? "");
+    // Neutralise formula injection: a leading apostrophe forces text, not a formula.
+    const safe = FORMULA_LEAD.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
   const csv = [headers, ...rows].map((r) => r.map(cell).join(",")).join("\n");
   triggerDownload(filename, csv);
 }
