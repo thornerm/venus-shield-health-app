@@ -14,12 +14,14 @@ import {
   buildFullPrompt,
   resolveDispatchPassport,
 } from "@/lib/orchestration";
-import { getCurrentActor } from "@/lib/identity";
+import { getCurrentActor, canSeeRestrictedField } from "@/lib/identity";
+import { useAuth } from "@/lib/AuthContext";
 import { evaluateAction } from "@/lib/governance";
 import GovernanceVerdictCard from "@/components/airtp/GovernanceVerdictCard";
 
 export default function JobRunner() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [prompt, setPrompt] = useState(null);
   const [customerConfig, setCustomerConfig] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -209,20 +211,22 @@ export default function JobRunner() {
                 <span className="truncate font-mono text-xs">{prompt.orchestrator_workflow}</span>
               </div>
             )}
-            <div>
-              <p className="mb-1 flex items-center gap-1.5 font-medium">
-                <Lock className="h-3.5 w-3.5" /> Required secrets
-              </p>
-              {secrets.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {secrets.map((s) => (
-                    <span key={s} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{s}</span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">None</p>
-              )}
-            </div>
+            {canSeeRestrictedField(prompt, user) && (
+              <div>
+                <p className="mb-1 flex items-center gap-1.5 font-medium">
+                  <Lock className="h-3.5 w-3.5" /> Required secrets
+                </p>
+                {secrets.length ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {secrets.map((s) => (
+                      <span key={s} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{s}</span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">None</p>
+                )}
+              </div>
+            )}
             <div className="border-t border-border pt-3">
               <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Governing passport</p>
               {governingPassport ? (

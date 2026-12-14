@@ -46,6 +46,16 @@ export function setCachedActor(user) {
   cachedActor = user ? normalizeActor(user) : null;
 }
 
+/**
+ * Fields hidden by a field-level read rule (creator or admin only) are absent
+ * from the record for everyone else, so the UI must not render them.
+ */
+export function canSeeRestrictedField(record, user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  return !!record?.created_by_id && record.created_by_id === user.id;
+}
+
 export function roleLabel(role) {
   return role === "admin" ? "Governance Admin" : "Governance User";
 }

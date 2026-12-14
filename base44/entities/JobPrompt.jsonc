@@ -30,7 +30,21 @@
         "type": "string"
       },
       "title": "Required Secrets",
-      "default": []
+      "default": [],
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "source": {
       "type": "string",

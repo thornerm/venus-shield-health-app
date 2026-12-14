@@ -3,8 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Lock, Cpu, Play, Workflow } from "lucide-react";
 import SourceBadge from "./SourceBadge";
+import { useAuth } from "@/lib/AuthContext";
+import { canSeeRestrictedField } from "@/lib/identity";
 
 export default function PromptCard({ prompt }) {
+  const { user } = useAuth();
+  // The secret names are hidden from anyone but the creator and admins.
+  const canSeeSecrets = canSeeRestrictedField(prompt, user);
   const secrets = prompt.required_secrets || [];
   return (
     <Card className="flex flex-col">
@@ -35,10 +40,12 @@ export default function PromptCard({ prompt }) {
             <span className="truncate font-mono">{prompt.orchestrator_workflow}</span>
           </div>
         )}
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="h-3.5 w-3.5" />
-          <span>{secrets.length} secret(s) required</span>
-        </div>
+        {canSeeSecrets && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Lock className="h-3.5 w-3.5" />
+            <span>{secrets.length} secret(s) required</span>
+          </div>
+        )}
       </CardContent>
       <CardFooter>
         <Button asChild size="sm" className="w-full">
