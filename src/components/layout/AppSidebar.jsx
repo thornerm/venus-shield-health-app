@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Bot, ClipboardCheck, Scale, Plug, Bell, ScrollText, TrendingUp,
-  FileDown, UserPlus, Users, ScanSearch, Radio, Package, History, Settings2,
+  FileDown, FileText, UserPlus, Users, ScanSearch, Radio, Package, History, Settings2,
   Settings as SettingsIcon, PanelLeftClose, PanelLeftOpen, BookOpen, ShieldCheck,
   ListChecks, Rocket, Gauge, FlaskConical, Sparkles, Wand2, Gavel,
 } from "lucide-react";
@@ -39,6 +39,7 @@ const GROUPS = [
     items: [
       { to: "/audit", label: "Audit Trail", icon: ScrollText },
       { to: "/compliance-overview", label: "Compliance", icon: Gauge },
+      { to: "/compliance-reports", label: "Compliance Reports", icon: FileText },
       { to: "/governance-studio", label: "Governance Studio", icon: FlaskConical },
       { to: "/agent-performance", label: "Analytics", icon: TrendingUp },
       { to: "/report-export", label: "Reporting", icon: FileDown },

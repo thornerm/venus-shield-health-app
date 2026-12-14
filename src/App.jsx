@@ -37,6 +37,7 @@ import DevOpsHandbook from "@/pages/DevOpsHandbook";
 import RiskScorecard from "@/pages/RiskScorecard";
 import AgentOnboarding from "@/pages/AgentOnboarding";
 import ComplianceOverview from "@/pages/ComplianceOverview";
+import MonthlyComplianceReports from "@/pages/MonthlyComplianceReports";
 import GovernanceStudio from "@/pages/GovernanceStudio";
 import ApprovalQueue from "@/pages/ApprovalQueue";
 import Unsubscribe from "@/pages/Unsubscribe";
@@ -134,6 +135,7 @@ const AuthenticatedApp = () => {
         <Route path="/risk-scorecard" element={<RiskScorecard />} />
         <Route path="/agent-onboarding" element={<AgentOnboarding />} />
         <Route path="/compliance-overview" element={<ComplianceOverview />} />
+        <Route path="/compliance-reports" element={<MonthlyComplianceReports />} />
         <Route path="/governance-studio" element={<GovernanceStudio />} />
         <Route path="/approval-queue" element={<ApprovalQueue />} />
       </Route>
