@@ -28,6 +28,12 @@ export default async function (req) {
     // Governance members can manage passports they can read, not arbitrary IDs.
     const agent = await base44.entities.ShieldAgent.get(recordId).catch((e) => (e.status === 404 || e.status === 403 ? null : Promise.reject(e)));
     if (!agent) return json({ error: "Passport not found or access denied" }, 404);
+
+    // Switching a passport off is the safe direction and stays with its owner.
+    // Switching it back on reverses a revocation, which only an admin may do.
+    if (isActive && agent.is_active === false && user.role !== "admin") {
+      return json({ error: "Only a governance admin can reactivate a revoked passport." }, 403);
+    }
     const db = base44.asServiceRole.entities;
 
     const history = Array.isArray(agent.version_history) ? agent.version_history : [];

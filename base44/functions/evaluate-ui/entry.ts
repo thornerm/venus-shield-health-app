@@ -36,6 +36,15 @@ export default async function (req) {
       return Response.json({ error: `No governed agent found with id "${agent_id}". Register and approve the agent first.` });
     }
 
+    // Only the agent's owner or a governance admin may evaluate against it: the
+    // verdict writes an ActionRecord and can ratchet the agent's autonomy, so an
+    // arbitrary caller must not be able to name any agent_id.
+    const ownsAgent = !!agent.owner_email && !!user.email
+      && String(agent.owner_email).toLowerCase() === String(user.email).toLowerCase();
+    if (user.role !== "admin" && !ownsAgent) {
+      return Response.json({ error: "You can only evaluate actions for agents you own. Ask a governance admin to run this for another agent." }, { status: 403 });
+    }
+
     const policies = rows(await base44.entities.ShieldPolicy.filter({ is_active: true }));
     const requester = `${user.full_name || "Unknown user"} <${user.email || ""}>`.trim();
     // Declared risk inputs are passed through; the engine clamps them and can only
