@@ -19,12 +19,22 @@ function displayName(user) {
   return user.email ? `${name} <${user.email}>` : name;
 }
 
-/** Separation of duties: nobody approves their own request or their own agent. */
-function selfApprovalError(user, requester, ownerEmail) {
+/**
+ * Separation of duties: nobody approves their own request or their own agent.
+ *
+ * The requester is the record's server-set creator (`created_by_id`), never the
+ * client-supplied requested_by/owner_email strings, which anyone can forge. The
+ * requester string is still compared when the app itself wrote it (runtime
+ * action records), and owner checks run against the agent record.
+ */
+function selfApprovalError(user, { createdById, requester, ownerEmail } = {}) {
+  if (createdById && createdById === user.id) {
+    return "Self-approval is not permitted: you requested this action, so you cannot approve it.";
+  }
   if (requester && displayName(user) === requester) {
     return "Self-approval is not permitted: you requested this action, so you cannot approve it.";
   }
-  if (ownerEmail && user.email && user.email.toLowerCase() === String(ownerEmail).toLowerCase()) {
+  if (ownerEmail && user.email && String(ownerEmail).toLowerCase() === String(user.email).toLowerCase()) {
     return "Self-approval is not permitted: you are the owner of this agent, so you cannot approve its request.";
   }
   return null;
@@ -60,7 +70,9 @@ export default async function (req) {
       const request = await db.AgentApprovalRequest.get(id).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
       if (!request) return deny("Request not found.", 404);
 
-      const selfErr = selfApprovalError(user, request.requested_by, request.owner_email);
+      // Only the server-set creator is trusted here; the request's owner_email
+      // and requested_by are display text the submitter controls.
+      const selfErr = selfApprovalError(user, { createdById: request.created_by_id });
       if (selfErr) return deny(selfErr, 403);
       if (request.status !== "pending") return deny(`This request is already ${request.status}. Stale decisions are rejected.`);
 
@@ -88,6 +100,22 @@ export default async function (req) {
       if (request.request_type === "modified_passport") {
         const existing = rows(await db.ShieldAgent.filter({ agent_id: request.agent_id }))[0];
         if (!existing) return deny(`Agent ${request.agent_id} no longer exists.`, 404);
+
+        // Who actually filed this request, resolved from the record's server-set
+        // creator. The owner_email/requested_by on the request are display text,
+        // so a forged owner cannot authorize a passport change.
+        const requesterUser = request.created_by_id
+          ? await db.User.get(request.created_by_id).catch((e) => (e.status === 404 || e.status === 403 ? null : Promise.reject(e)))
+          : null;
+        const requesterEmail = String(requesterUser?.email || "").toLowerCase();
+        const isAgentOwner = !!requesterEmail && requesterEmail === String(existing.owner_email || "").toLowerCase();
+        const isAgentCreator = !!request.created_by_id && existing.created_by_id === request.created_by_id;
+        if (!isAgentOwner && !isAgentCreator && requesterUser?.role !== "admin") {
+          return deny("This modification request was not submitted by the agent's owner, so it cannot be approved.", 403);
+        }
+        // The agent's owner may not approve a change to their own passport.
+        const ownerSelfErr = selfApprovalError(user, { ownerEmail: existing.owner_email });
+        if (ownerSelfErr) return deny(ownerSelfErr, 403);
         const newVersion = (existing.passport_version || 1) + 1;
         const agent = await db.ShieldAgent.update(existing.id, {
           systems: request.systems || [],
@@ -149,7 +177,7 @@ export default async function (req) {
     const record = await db.ActionRecord.get(id).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     if (!record) return deny("Action record not found.", 404);
 
-    const selfErr = selfApprovalError(user, record.requested_by, null);
+    const selfErr = selfApprovalError(user, { createdById: record.created_by_id, requester: record.requested_by });
     if (selfErr) return deny(selfErr, 403);
     if (record.status !== "pending_approval") return deny(`This action is already ${record.status}. Stale decisions are rejected.`);
 
