@@ -6,18 +6,29 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { AUTONOMY_DEFINITIONS, FINANCIAL_LIMIT_MODES } from "@/lib/governance";
+import { generateRequestUid } from "@/lib/metrics";
 import { useAuth } from "@/lib/AuthContext";
 import { UserPlus, CheckCircle2, Info } from "lucide-react";
 
 const AUTONOMY_KEYS = ["full", "standard", "restricted"];
 const FIN_MODE_KEYS = ["approval_threshold", "hard_cap"];
+const ENV_KEYS = [
+  { value: "dev", label: "Development" },
+  { value: "staging", label: "Staging" },
+  { value: "prod", label: "Production" },
+];
+
+/** Linked evidence is entered one reference per line. */
+const splitEvidence = (value) =>
+  String(value || "").split("\n").map((s) => s.trim()).filter(Boolean);
 
 export default function RegisterAgent() {
   const { user } = useAuth();
   const [form, setForm] = useState({
-    agent_id: "", name: "", owner_name: "", owner_email: "",
-    purpose: "", systems: "", financial_limit_usd: 0, financial_limit_mode: "approval_threshold",
-    autonomy_level: "standard", prohibited_actions: "export_database", data_permissions: "", notes: "",
+    agent_id: "", name: "", owner_name: "", owner_email: "", request_uid: "",
+    purpose: "", systems: "", financial_limit_usd: "", financial_limit_mode: "approval_threshold",
+    autonomy_level: "standard", prohibited_actions: "export_database", data_permissions: "",
+    environment: "prod", linked_evidence: "", notes: "",
   });
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null);
@@ -40,6 +51,7 @@ export default function RegisterAgent() {
       const requesterDisplay = user ? `${user.full_name || ""} <${user.email || ""}>`.trim() : "";
       const payload = {
         request_type: "new_agent",
+        request_uid: form.request_uid.trim() || generateRequestUid("REQ"),
         agent_id: form.agent_id.trim(),
         name: form.name.trim(),
         owner_name: form.owner_name.trim(),
@@ -51,14 +63,16 @@ export default function RegisterAgent() {
         autonomy_level: form.autonomy_level,
         prohibited_actions: form.prohibited_actions.split(",").map((s) => s.trim()).filter(Boolean),
         data_permissions: form.data_permissions.split(",").map((s) => s.trim()).filter(Boolean),
+        environment: form.environment,
+        linked_evidence: splitEvidence(form.linked_evidence),
         notes: form.notes.trim(),
         requested_by: requesterDisplay,
         status: "pending",
         approval_token: "tok_" + Math.random().toString(36).slice(2, 12),
       };
       await base44.entities.AgentApprovalRequest.create(payload);
-      setDone({ ok: true, name: payload.name });
-      setForm((f) => ({ ...f, agent_id: "", name: "", purpose: "", systems: "", notes: "", data_permissions: "" }));
+      setDone({ ok: true, name: payload.name, uid: payload.request_uid });
+      setForm((f) => ({ ...f, agent_id: "", name: "", purpose: "", systems: "", notes: "", data_permissions: "", request_uid: "", linked_evidence: "" }));
     } catch (err) {
       setDone({ ok: false, error: err?.message || "Submission failed." });
     }
@@ -69,7 +83,7 @@ export default function RegisterAgent() {
     <div className="space-y-6">
       <div>
         <h1 className="font-heading text-2xl font-bold tracking-tight">Register Agent</h1>
-        <p className="text-sm text-muted-foreground">Submit a new agent passport for approval. No agent acts until a human approves the passport.</p>
+        <p className="text-sm text-muted-foreground">Submit a new agent passport for approval. This form creates a pending approval request; no agent acts until a human approves the passport.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -86,10 +100,18 @@ export default function RegisterAgent() {
                 <Field label="Owner Name" required><Input value={form.owner_name} onChange={(e) => set("owner_name", e.target.value)} required /></Field>
                 <Field label="Owner Email" required><Input type="email" value={form.owner_email} onChange={(e) => set("owner_email", e.target.value)} required /></Field>
               </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Request UID" hint="Leave blank to generate one"><Input value={form.request_uid} onChange={(e) => set("request_uid", e.target.value)} placeholder="REQ-2026-0007" /></Field>
+                <Field label="Environment" required>
+                  <select value={form.environment} onChange={(e) => set("environment", e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+                    {ENV_KEYS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </Field>
+              </div>
               <Field label="Purpose" required><Input value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Manage sales pipeline & CRM deal stages" required /></Field>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Authorized Systems" hint="Comma-separated"><Input value={form.systems} onChange={(e) => set("systems", e.target.value)} placeholder="crm, billing" /></Field>
-                <Field label="Financial Limit (USD)"><Input type="number" value={form.financial_limit_usd} onChange={(e) => set("financial_limit_usd", e.target.value)} /></Field>
+                <Field label="Financial Limit (USD)"><Input type="number" inputMode="decimal" min="0" step="0.01" value={form.financial_limit_usd} onChange={(e) => set("financial_limit_usd", e.target.value)} placeholder="5000" /></Field>
               </div>
               <Field label="Financial Limit Mode" required>
                 <select value={form.financial_limit_mode} onChange={(e) => set("financial_limit_mode", e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
@@ -114,11 +136,12 @@ export default function RegisterAgent() {
                 </ul>
               </div>
 
+              <Field label="Linked Evidence" hint="One reference per line — URLs or document references the approver should see"><Textarea value={form.linked_evidence} onChange={(e) => set("linked_evidence", e.target.value)} rows={3} placeholder="https://wiki.example.com/agent-design" /></Field>
               <Field label="Notes"><Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={3} placeholder="Context for the approver…" /></Field>
 
               {done?.ok && (
                 <div className="flex items-center gap-2 rounded-md bg-allow/10 px-3 py-2 text-sm text-allow">
-                  <CheckCircle2 className="h-4 w-4" /> Approval request submitted for "{done.name}". It is now pending human review in Approvals.
+                  <CheckCircle2 className="h-4 w-4" /> Approval request <span className="font-mono">{done.uid}</span> submitted for "{done.name}". It is now pending human review in Approvals.
                 </div>
               )}
               {done?.ok === false && (
