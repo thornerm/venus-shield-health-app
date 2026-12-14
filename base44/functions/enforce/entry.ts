@@ -108,6 +108,8 @@ export default async function (req) {
       reversibility: result.reversibility,
       trace: result.reasons,
       status_url: "/functions/enforce-status",
+      // Where the runtime logs what actually happened once it has acted.
+      report_url: "/functions/report-execution",
     }, result.decision === "approval_required" ? 202 : 200);
   } catch (error) {
     return json({ error: error.message || "Enforcement failed." }, 500);

@@ -9,6 +9,7 @@ import AuditFilters from "@/components/audit/AuditFilters";
 import { toast } from "@/components/ui/use-toast";
 import SkeletonRows from "@/components/SkeletonRows";
 import AuditDetailRow from "@/components/audit/AuditDetailRow";
+import OutcomeBadge from "@/components/OutcomeBadge";
 import { verdictCounts, statusCounts, applyFilters, freshnessLabel, fmtDate, displayUid } from "@/lib/metrics";
 import { downloadCsv } from "@/lib/csv";
 import { ChevronDown, Download, RefreshCw, ScrollText } from "lucide-react";
@@ -17,9 +18,9 @@ import { cn } from "@/lib/utils";
 const INITIAL_FILTERS = { env: "all", range: "all", agent: "all", decision: "all", status: "all", from: "", to: "" };
 
 function exportCsv(records) {
-  const headers = ["Request UID", "Timestamp", "Agent", "Agent ID", "Action Type", "Target System", "Amount USD", "Blast Radius", "Reversibility", "Decision", "Status", "Source", "Environment", "Requested By", "Decisive Policy", "All Matched Policies", "Financial Limit Mode", "Decided By", "Decided Date", "Reasoning Trace"];
+  const headers = ["Request UID", "Timestamp", "Agent", "Agent ID", "Action Type", "Target System", "Amount USD", "Blast Radius", "Reversibility", "Decision", "Status", "Execution Outcome", "Executed At", "Source", "Environment", "Requested By", "Decisive Policy", "All Matched Policies", "Financial Limit Mode", "Decided By", "Decided Date", "Reasoning Trace"];
   const rows = records.map((r) => [
-    displayUid(r, "ACT"), r.created_date, r.agent_name, r.agent_id, r.action_type, r.target_system, r.amount_usd, r.blast_radius_score, r.reversibility, r.decision, r.status, r.source || "ui", r.environment || "prod",
+    displayUid(r, "ACT"), r.created_date, r.agent_name, r.agent_id, r.action_type, r.target_system, r.amount_usd, r.blast_radius_score, r.reversibility, r.decision, r.status, r.execution_outcome || "unknown", r.executed_at || "", r.source || "ui", r.environment || "prod",
     r.requested_by || "", r.policy_matched_name || "", (r.policy_matches || []).map((m) => `${m.name}(${m.required_decision})`).join(" | "), r.financial_limit_mode || "", r.decided_by || "",
     r.decided_date || "", (r.reasons || []).join(" | "),
   ]);
@@ -107,7 +108,7 @@ export default function AuditTrail() {
 
       <Panel
         title="Event Log"
-        description={`${f.length} recorded evaluation${f.length === 1 ? "" : "s"} · verdicts sum to ${v.total}. Newest first. Expand any row for its reasoning trace and matched policies.`}
+        description={`${f.length} recorded evaluation${f.length === 1 ? "" : "s"} · verdicts sum to ${v.total}. Newest first. Each row also shows whether the agent confirmed the action succeeded. Expand any row for its reasoning trace and matched policies.`}
         icon={ScrollText}
         contentClassName="p-0"
         action={
@@ -190,7 +191,12 @@ export default function AuditTrail() {
                           {r.policy_matched_name || <span className="text-muted-foreground/70">No policy</span>}
                         </TableCell>
                         <TableCell><VerdictBadge decision={r.decision} /></TableCell>
-                        <TableCell><StatusBadge status={r.status} /></TableCell>
+                        <TableCell>
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusBadge status={r.status} />
+                            <OutcomeBadge record={r} />
+                          </div>
+                        </TableCell>
                         <TableCell>
                           {r.source && r.source !== "ui" ? (
                             <span className="inline-flex rounded-full bg-info/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-info" title={`source: ${r.source}`}>

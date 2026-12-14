@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Panel from "@/components/Panel";
 import { StatusBadge } from "@/components/VerdictBadge";
+import OutcomeBadge from "@/components/OutcomeBadge";
 import { ageLabel } from "@/lib/metrics";
 
 const MAX_ROWS = 8;
@@ -35,7 +36,10 @@ export default function RecentActionsPanel({ actions }) {
                 <div className="mt-0.5 truncate text-xs text-muted-foreground">{a.target_system}</div>
               </div>
               <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">{ageLabel(a.created_date)}</span>
-              <StatusBadge status={a.status} />
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <StatusBadge status={a.status} />
+                <OutcomeBadge record={a} />
+              </div>
             </li>
           ))}
         </ul>

@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmtDate } from "@/lib/metrics";
 import { KeyRound, Plus, Copy, Ban, Terminal, AlertTriangle } from "lucide-react";
 
-const APP_URL = "https://venus-orbit-guard.base44.app";
+const APP_URL = "https://venus-shield-122.base44.app";
 
 /**
  * Runtime credentials for one agent. A key is a credential, the passport is the
@@ -178,7 +178,7 @@ export default function RuntimeAccessCard({ agent, isAdmin }) {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Every action this key submits is attributed to <span className="font-mono">agent:{agent.agent_id}</span> and judged by the same engine as this console. Revoking the key stops it immediately.
+              Every action this key submits is attributed to <span className="font-mono">agent:{agent.agent_id}</span> and judged by the same engine as this console. After it acts, the runtime reports the outcome to <span className="font-mono">/functions/report-execution</span>, so the activity feed shows what actually happened. Revoking the key stops it immediately.
             </p>
           </div>
         </DialogContent>
