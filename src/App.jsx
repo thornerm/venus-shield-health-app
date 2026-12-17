@@ -25,6 +25,7 @@ import IntegrationDetail from "@/pages/IntegrationDetail";
 import Alerts from "@/pages/Alerts";
 import Team from "@/pages/Team";
 import AgentPerformance from "@/pages/AgentPerformance";
+import ExecutiveDashboard from "@/pages/ExecutiveDashboard";
 import AccountSettings from "@/pages/AccountSettings";
 import ReportExport from "@/pages/ReportExport";
 import PassportDetail from "@/pages/PassportDetail";
@@ -124,6 +125,7 @@ const AuthenticatedApp = () => {
         <Route path="/alerts" element={<Alerts />} />
         <Route path="/team" element={<Team />} />
         <Route path="/agent-performance" element={<AgentPerformance />} />
+        <Route path="/executive-dashboard" element={<ExecutiveDashboard />} />
         <Route path="/account-settings" element={<AccountSettings />} />
         <Route path="/report-export" element={<ReportExport />} />
         <Route path="/orchestration" element={<PromptCatalog />} />
