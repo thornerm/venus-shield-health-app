@@ -41,7 +41,7 @@ const APPROVE_BTN = "bg-allow text-allow-foreground shadow-soft hover:bg-allow/9
  * passes the same authorization checks it did before — an intent carried in
  * from a row control only highlights which decision is being confirmed.
  */
-export default function ReviewPanel({ open, onOpenChange, item, kind, passport, onApprove, onDeny, canApprove, cannotApproveReason, busy, intent, decisionError }) {
+export default function ReviewPanel({ open, onOpenChange, item, kind, passport, onApprove, onDeny, canApprove, cannotApproveReason, busy, intent, decisionError, approvalWarning, onRefresh }) {
   const [reason, setReason] = useState("");
   useEffect(() => { setReason(""); }, [item?.id]);
 
@@ -235,7 +235,8 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
           </Section>
         </div>
 
-        {decisionError && <div role="alert" className="border-t border-blocked/30 bg-blocked/10 px-6 py-3 text-sm text-blocked">{decisionError}</div>}
+        {approvalWarning && <div role="status" className="border-t border-review/30 bg-review/10 px-6 py-3 text-sm text-review">{approvalWarning}</div>}
+        {decisionError && <div role="alert" className="border-t border-blocked/30 bg-blocked/10 px-6 py-3 text-sm text-blocked">{decisionError}{onRefresh && decisionError.includes("could not be found") && <Button type="button" variant="outline" size="sm" className="ml-2" onClick={onRefresh} disabled={busy}>Refresh queue</Button>}</div>}
         <SheetFooter className="border-t border-border px-6 py-4 sm:justify-end">
           <Button
             variant="outline"
@@ -245,7 +246,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
           >
             <X className="mr-1.5 h-4 w-4" /> Deny
           </Button>
-          <Button className={APPROVE_BTN} onClick={() => onApprove(reason.trim())} disabled={busy || alreadyDecided || !canApprove || !reason.trim()}>
+          <Button className={APPROVE_BTN} onClick={() => onApprove(reason.trim())} disabled={busy || alreadyDecided || !canApprove || !!approvalWarning || !reason.trim()}>
             <Check className="mr-1.5 h-4 w-4" /> Approve
           </Button>
         </SheetFooter>

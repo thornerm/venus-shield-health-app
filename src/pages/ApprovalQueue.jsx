@@ -63,6 +63,7 @@ export default function ApprovalQueue() {
   const canApproveAgent = (r) =>
     canDecide && r.requested_by !== actor?.display && (!r.owner_email || !actor?.email || actor.email.toLowerCase() !== r.owner_email.toLowerCase());
   const canApproveAction = (a) => canDecide && a.requested_by !== actor?.display;
+  const missingPassport = (r) => canDecide && !loading && r.request_type === "modified_passport" && !agents.some((agent) => agent.agent_id === r.agent_id);
 
   const queue = useMemo(() => {
     const all = [
@@ -195,6 +196,7 @@ export default function ApprovalQueue() {
               onReview={() => { setError(""); setReview(entry); }}
               canApprove={entry.kind === "agent" ? canApproveAgent(entry.item) : canApproveAction(entry.item)}
               blockedReason={reviewBlockedReason}
+              missingPassport={entry.kind === "agent" && missingPassport(entry.item)}
             />
           ))
         )}
@@ -211,6 +213,8 @@ export default function ApprovalQueue() {
         canApprove={reviewCanApprove}
         cannotApproveReason={reviewBlockedReason}
         decisionError={error}
+        approvalWarning={review?.kind === "agent" && missingPassport(reviewItem) ? "The original passport was not found. Restore it before approving, or deny this request." : null}
+        onRefresh={() => { setReview(null); setError(""); load(); }}
         busy={busy}
       />
     </div>

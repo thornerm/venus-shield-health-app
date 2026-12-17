@@ -76,6 +76,7 @@ export default function Approvals() {
   const canApproveAgent = (r) => canDecide() && r.requested_by !== actorDisplay && (!r.owner_email || !actor?.email || actor.email.toLowerCase() !== r.owner_email.toLowerCase());
   const canApproveAction = (a) => canDecide() && a.requested_by !== actorDisplay;
   const agentBy = (id) => agents.find((x) => x.agent_id === id);
+  const missingPassport = (r) => canDecide() && !queueLoading && r.request_type === "modified_passport" && !agentBy(r.agent_id);
 
   const cannotReason = (kind, item) => {
     if (!canDecide()) return "Only a governance admin can approve or deny.";
@@ -131,7 +132,7 @@ export default function Approvals() {
     else run(() => denyAction(item.id, actor, reason), item.id, decision);
   };
 
-  const eligible = requests.filter(canApproveAgent);
+  const eligible = requests.filter((r) => canApproveAgent(r) && !missingPassport(r));
   const selectedReqs = eligible.filter((r) => selected.includes(r.id));
   const allSelected = eligible.length > 0 && selectedReqs.length === eligible.length;
   const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -315,8 +316,8 @@ export default function Approvals() {
                     type="checkbox"
                     aria-label={`Select ${r.name}`}
                     className="mt-1 h-4 w-4 accent-[#D4AF37] disabled:opacity-30"
-                    disabled={!canApproveAgent(r)}
-                    title={canApproveAgent(r) ? "" : cannotReason("agent", r)}
+                    disabled={!canApproveAgent(r) || missingPassport(r)}
+                    title={missingPassport(r) ? "Original passport not found." : canApproveAgent(r) ? "" : cannotReason("agent", r)}
                     checked={selected.includes(r.id)}
                     onChange={() => toggle(r.id)}
                   />
@@ -327,6 +328,7 @@ export default function Approvals() {
                       <span className="font-mono text-[11px] text-muted-foreground">{r.agent_id}</span>
                       <Pill tone={dl.tone}>{dl.label}</Pill>
                     </div>
+                    {missingPassport(r) && <div className="text-xs text-review">Original passport not found. Review to deny or restore it before approval.</div>}
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span>Created {fmtDate(r.created_date)} · {ageLabel(r.created_date)}</span>
                       <span>Requester: {r.requested_by || "—"}</span>
@@ -357,6 +359,8 @@ export default function Approvals() {
         canApprove={review ? (review.kind === "agent" ? canApproveAgent(review.item) : canApproveAction(review.item)) : false}
         cannotApproveReason={review ? cannotReason(review.kind, review.item) : ""}
         decisionError={error}
+        approvalWarning={review?.kind === "agent" && missingPassport(review.item) ? "The original passport was not found. Restore it before approving, or deny this request." : null}
+        onRefresh={() => { setReview(null); setError(""); refresh(); }}
         busy={!!busy}
       />
     </div>
