@@ -200,10 +200,10 @@ export default function AuditTrail() {
                         <TableCell>
                           {r.source && r.source !== "ui" ? (
                             <span className="inline-flex rounded-full bg-info/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-info" title={`source: ${r.source}`}>
-                              {r.source === "mcp-proxy" || r.source === "sdk" || r.source === "runtime" ? "Runtime" : r.source}
+                              {r.source}
                             </span>
                           ) : (
-                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">UI</span>
+                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.source || "Not recorded"}</span>
                           )}
                         </TableCell>
                         <TableCell className="max-w-[140px] truncate text-xs text-muted-foreground" title={r.requested_by || ""}>{r.requested_by || "—"}</TableCell>

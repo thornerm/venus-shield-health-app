@@ -84,7 +84,7 @@ export default function AuditDetailRow({ record, onClose }) {
               <span className="vs-eyebrow">Matched Policies</span>
             </div>
             {policies.length === 0 ? (
-              <p className="mt-2 text-xs text-muted-foreground">No matched policies recorded.</p>
+              <p className="mt-2 text-xs text-muted-foreground">{record.policy_matched_name ? "The full matched policies list was not recorded. The decisive policy is shown below." : "No matched policies recorded."}</p>
             ) : (
               <ul className="mt-2 space-y-1.5">
                 {policies.map((p, i) => (
