@@ -24,7 +24,7 @@ export default function Composer({ onSend, disabled }) {
       <div className="flex items-end gap-2">
         <Textarea
           value={value}
-          disabled={disabled}
+          readOnly={disabled}
           aria-label="Message the advisor"
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
