@@ -124,6 +124,7 @@ export default function PassportDetail() {
         <CardHeader><CardTitle className="text-base">Passport Boundary</CardTitle><CardDescription>The governance scope this agent operates within.</CardDescription></CardHeader>
         <CardContent className="space-y-2 text-sm">
           <div><span className="text-muted-foreground">Purpose:</span> {agent.purpose}</div>
+          <div><span className="text-muted-foreground">Sample record:</span> {agent.is_sample === true ? "Yes" : agent.is_sample === false ? "No" : "Not specified"}</div>
           <div><span className="text-muted-foreground">Authorized systems:</span> {(agent.systems || []).join(", ") || "none"}</div>
           <div><span className="text-muted-foreground">Financial limit:</span> ${Number(agent.financial_limit_usd || 0).toLocaleString()} ({FINANCIAL_LIMIT_MODES[agent.financial_limit_mode || "approval_threshold"]?.label})</div>
           <div><span className="text-muted-foreground">Prohibited actions:</span> {(agent.prohibited_actions || []).join(", ") || "none"}</div>
