@@ -40,7 +40,7 @@ export default function ApprovalQueue() {
   const [review, setReview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [success, setSuccess] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -61,8 +61,10 @@ export default function ApprovalQueue() {
     ? { id: user.id, name: user.full_name, email: user.email, display: `${user.full_name || ""} <${user.email || ""}>`.trim(), role: user.role }
     : null;
   const canDecide = actor?.role === "admin";
-  const canApproveAgent = (r) =>
-    canDecide && r.requested_by !== actor?.display && (!r.owner_email || !actor?.email || actor.email.toLowerCase() !== r.owner_email.toLowerCase());
+  const canApproveAgent = (r) => {
+    const agent = r.request_type === "modified_passport" ? agents.find((a) => a.agent_id === r.agent_id) : null;
+    return canDecide && r.created_by_id !== actor?.id && (!agent?.owner_email || !actor?.email || agent.owner_email.toLowerCase() !== actor.email.toLowerCase());
+  };
   const canApproveAction = (a) => canDecide && a.requested_by !== actor?.display;
   const missingPassport = (r) => canDecide && !loading && r.request_type === "modified_passport" && !agents.some((agent) => agent.agent_id === r.agent_id);
 
@@ -89,16 +91,16 @@ export default function ApprovalQueue() {
   };
 
   const run = async (fn, entry, outcome) => {
-    setBusy(true);
+    setBusy(outcome);
     setError("");
-    setSuccess("");
+    setSuccess(null);
     try {
       const res = await fn();
       if (res?.ok !== true) setError(res?.error || "The decision could not be confirmed. Please refresh and try again.");
       else {
         removeEntry(entry);
         setReview(null);
-        setSuccess(`${entry.item.name || entry.item.action_type || "Request"} was ${outcome}.`);
+        setSuccess({ text: `${entry.item.request_uid || entry.item.name || entry.item.action_type || "Request"} was ${outcome}.`, agentId: outcome === "approved" && entry.kind === "agent" ? res.agent?.id : null });
       }
     } catch (e) {
       setError(e?.message || "Decision failed.");
@@ -149,7 +151,7 @@ export default function ApprovalQueue() {
         </div>
       )}
 
-      {success && <div role="status" className="flex items-center gap-2 rounded-xl border border-allow/30 bg-allow/10 px-4 py-2.5 text-sm text-allow"><CheckCircle2 className="h-4 w-4 shrink-0" />{success}</div>}
+      {success && <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-allow/30 bg-allow/10 px-4 py-2.5 text-sm text-allow"><CheckCircle2 className="h-4 w-4 shrink-0" />{success.text}{success.agentId && <Link className="font-semibold underline" to={`/passports/${encodeURIComponent(success.agentId)}`}>View passport and version history</Link>}</div>}
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-blocked/30 bg-blocked/10 px-4 py-2.5 text-sm text-blocked">
           <AlertTriangle className="h-4 w-4 shrink-0" />{error}
@@ -197,7 +199,7 @@ export default function ApprovalQueue() {
               key={`${entry.kind}-${entry.item.id}`}
               kind={entry.kind}
               item={entry.item}
-              onReview={() => { setError(""); setReview(entry); }}
+              onReview={() => { setError(""); setSuccess(null); setReview(entry); }}
               canApprove={entry.kind === "agent" ? canApproveAgent(entry.item) : canApproveAction(entry.item)}
               blockedReason={reviewBlockedReason}
               missingPassport={entry.kind === "agent" && missingPassport(entry.item)}

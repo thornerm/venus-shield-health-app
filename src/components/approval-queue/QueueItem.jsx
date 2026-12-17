@@ -28,7 +28,7 @@ export default function QueueItem({ kind, item, onReview, canApprove, blockedRea
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {isAgent ? "Passport" : "Action"}
+              {isAgent ? (item.request_type === "modified_passport" ? "Passport modification" : "New passport") : "Action"}
             </span>
             <span className="font-mono text-[10px] text-muted-foreground">{displayUid(item, isAgent ? "REQ" : "ACT")}</span>
             <span className="text-[14px] font-medium text-foreground">{isAgent ? item.name : item.action_type}</span>
@@ -38,6 +38,7 @@ export default function QueueItem({ kind, item, onReview, canApprove, blockedRea
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="font-mono">{item.agent_id}</span>
             <span>{ageLabel(item.created_date)}</span>
+            <span className="font-mono">Record {item.id}</span>
             {!isAgent && <span>{item.target_system || "—"}</span>}
             {!isAgent && Number(item.amount_usd || 0) > 0 && <span>${Number(item.amount_usd).toLocaleString()}</span>}
             {!isAgent && <BlastRiskBadge score={item.blast_radius_score} />}

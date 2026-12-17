@@ -112,7 +112,9 @@ export default async function (req) {
       }
 
       if (request.request_type === "modified_passport") {
-        const existing = rows(await db.ShieldAgent.filter({ agent_id: request.agent_id }))[0];
+        const matches = rows(await db.ShieldAgent.filter({ agent_id: request.agent_id }, { limit: 2 }));
+        if (matches.length > 1) return deny(`Multiple passports use agent ID ${request.agent_id}. Resolve the duplicate passports before approving this modification.`, 409);
+        const existing = matches[0];
         if (!existing) return deny(`The agent passport for ${request.agent_id} could not be found. Restore the original passport before approving, or deny this request and submit a new registration.`, 404);
 
         // Who actually filed this request, resolved from the record's server-set

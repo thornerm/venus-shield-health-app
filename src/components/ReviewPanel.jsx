@@ -51,9 +51,11 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
   const dl = deadlineStatus(item.deadline);
   const exp = approvalExpirationStatus(item.approval_expires_at);
   const scope = isAgent ? "ongoing_access" : (item.scope_type || "single_execution");
-  const scopeText = scope === "ongoing_access"
-    ? "Approving this request changes ongoing access — it provisions or modifies a passport that authorizes the agent to act repeatedly within these boundaries."
-    : "Approving this request authorizes ONE execution of this action. The approval is consumed on use and cannot execute the action twice.";
+  const scopeText = isAgent
+    ? (item.request_type === "modified_passport" ? "Approving this request modifies the existing passport and records a new version." : "Approving this request provisions a new passport for ongoing access.")
+    : scope === "ongoing_access"
+      ? "Approving this request changes ongoing access within these boundaries."
+      : "Approving this request authorizes ONE execution of this action. The approval is consumed on use and cannot execute the action twice.";
   const history = item.decision_history || [];
   const flagReasons = item.reasons || [];
   const alreadyDecided = isAgent ? item.status !== "pending" : item.status !== "pending_approval";
@@ -67,7 +69,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             {isAgent ? item.name : item.action_type}
           </SheetTitle>
           <SheetDescription>
-            {isAgent ? "Agent passport request" : "Escalated action"} · {uid}
+            {isAgent ? (item.request_type === "modified_passport" ? "Passport modification request" : "New passport request") : "Escalated action"} · {uid}
           </SheetDescription>
         </SheetHeader>
 
@@ -76,6 +78,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
           <Section icon={History} title="Request Reference">
             <div className="divide-y divide-border">
               <Row label="Request ID"><span className="font-mono text-xs">{uid}</span></Row>
+              <Row label="Record ID"><span className="font-mono text-xs break-all">{item.id}</span></Row>
               <Row label="Requested">{fmtDate(item.created_date)} <span className="text-muted-foreground">({ageLabel(item.created_date)})</span></Row>
               <Row label="Requested by">{item.requested_by || "—"}</Row>
               <Row label="Environment"><span className="font-mono text-xs uppercase">{item.environment || "prod"}</span></Row>
@@ -219,8 +222,8 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
               </div>
             ) : (
               <>
-                <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Reason for decision (required)</label>
-                <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain the rationale for this decision — preserved in the audit trail." rows={3} />
+                <label htmlFor="decision-reason" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Reason for decision (required)</label>
+                <Textarea id="decision-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain the rationale for this decision — preserved in the audit trail." rows={3} />
                 {canApprove ? (
                   <p className="text-xs text-muted-foreground">
                     {intent === "approve" ? "You chose Approve — confirm below to release this decision."
@@ -246,10 +249,10 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             onClick={() => onDeny(reason.trim())}
             disabled={busy || alreadyDecided || !canApprove || !reason.trim()}
           >
-            <X className="mr-1.5 h-4 w-4" /> Deny
+            <X className="mr-1.5 h-4 w-4" /> {busy === "denied" ? "Denying…" : "Deny"}
           </Button>
           <Button className={APPROVE_BTN} onClick={() => onApprove(reason.trim())} disabled={busy || alreadyDecided || !canApprove || !!approvalWarning || !reason.trim()}>
-            <Check className="mr-1.5 h-4 w-4" /> Approve
+            <Check className="mr-1.5 h-4 w-4" /> {busy === "approved" ? "Approving…" : "Approve"}
           </Button>
         </SheetFooter>
       </SheetContent>
