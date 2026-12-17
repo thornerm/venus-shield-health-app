@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 const CONFIRMED = {
   title: "You're unsubscribed",
-  body: "You will not receive marketing emails from Venus Shield any more. Transactional emails such as receipts, security alerts and password resets will still arrive.",
+  body: "You will not receive marketing emails from Venus Shield anymore. Transactional emails such as receipts and password resets will still arrive.",
 };
 
 const COPY = {
@@ -16,11 +16,11 @@ const COPY = {
   },
   invalid: {
     title: "This unsubscribe link is invalid",
-    body: "The link may be incomplete or has already been used. Open the most recent email from us and use the unsubscribe link at the bottom of it.",
+    body: "The link may be incomplete or invalid. Open the most recent email from us and use the unsubscribe link at the bottom of it.",
   },
   error: {
     title: "We could not process that request",
-    body: "Something went wrong on our side and nothing has changed yet, so you can safely try again.",
+    body: "We couldn't confirm your request. Please try again.",
   },
 };
 
