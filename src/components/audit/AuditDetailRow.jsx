@@ -1,5 +1,6 @@
 import { blastRadiusExplanation, deadlineStatus, approvalExpirationStatus, displayUid, fmtDate } from "@/lib/metrics";
 import { cn } from "@/lib/utils";
+import DecisionHistory from "@/components/audit/DecisionHistory";
 import { FileText, Link2, Scale, X } from "lucide-react";
 
 function Field({ label, value, mono }) {
@@ -80,12 +81,10 @@ export default function AuditDetailRow({ record, onClose }) {
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <Scale className="h-3.5 w-3.5 text-primary" />
-              <span className="vs-eyebrow">Policy Decision</span>
+              <span className="vs-eyebrow">Matched Policies</span>
             </div>
             {policies.length === 0 ? (
-              <p className="mt-2 text-xs text-muted-foreground">
-                {record.policy_matched_name || "No policy matched — decided on passport limits alone."}
-              </p>
+              <p className="mt-2 text-xs text-muted-foreground">No matched policies recorded.</p>
             ) : (
               <ul className="mt-2 space-y-1.5">
                 {policies.map((p, i) => (
@@ -108,7 +107,11 @@ export default function AuditDetailRow({ record, onClose }) {
               <Field label="Decision Deadline" value={record.deadline ? `${deadline.label} · ${fmtDate(record.deadline)}` : "None set"} />
               <Field label="Approval Expires" value={record.approval_expires_at ? `${expiration.label} · ${fmtDate(record.approval_expires_at)}` : "No expiration"} />
               <Field label="Reversibility" value={String(record.reversibility || "reversible").replace(/_/g, " ")} />
-              <Field label="Decisive Policy" value={record.policy_matched_name || "None"} />
+              <Field label="Decisive Policy" value={record.policy_matched_name || "Not recorded"} />
+              <Field label="Decisive Policy Priority" value={record.policy_matched_priority ?? "Not recorded"} />
+              <Field label="Execution Consumed" value={record.execution_consumed === true ? "Yes" : record.execution_consumed === false ? "No" : "Not recorded"} />
+              <Field label="Source" value={record.source || "Not recorded"} />
+              <Field label="Requested Via Key" value={record.requested_via_key || "Not recorded"} mono />
               <Field label="Decided By" value={record.decided_by || "Not yet decided"} />
               <Field label="Decided Date" value={record.decided_date ? fmtDate(record.decided_date) : "Not yet decided"} />
               <Field label="Record ID" value={record.id} mono />
@@ -118,14 +121,15 @@ export default function AuditDetailRow({ record, onClose }) {
               {blastRadiusExplanation(record.blast_radius_score)}
             </p>
 
-            {evidence.length > 0 && (
-              <div className="mt-3.5 min-w-0">
-                <div className="vs-eyebrow">Linked Evidence</div>
+            <div className="mt-3.5 min-w-0">
+              <div className="vs-eyebrow">Linked Evidence</div>
+              {evidence.length ? (
                 <ul className="mt-1.5 space-y-1">
                   {evidence.map((item, i) => <li key={i} className="min-w-0"><Evidence item={item} /></li>)}
                 </ul>
-              </div>
-            )}
+              ) : <p className="mt-2 text-xs text-muted-foreground">No linked evidence recorded.</p>}
+            </div>
+            <DecisionHistory entries={record.decision_history || []} />
           </div>
         </div>
       </div>
