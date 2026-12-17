@@ -83,6 +83,15 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             </div>
           </Section>
 
+          {isAgent && (
+            <Section icon={ShieldCheck} title="Agent Identity">
+              <div><span className="text-muted-foreground">Agent ID:</span> <span className="font-mono text-xs">{item.agent_id || "Not recorded"}</span></div>
+              <div><span className="text-muted-foreground">Owner name (as submitted):</span> {item.owner_name || "Not recorded"}</div>
+              <div><span className="text-muted-foreground">Owner email (as submitted):</span> {item.owner_email || "Not recorded"}</div>
+              <div className="flex items-center gap-2"><span className="text-muted-foreground">Requested autonomy level:</span> {item.autonomy_level ? <AutonomyBadge level={item.autonomy_level} /> : "Not recorded"}</div>
+            </Section>
+          )}
+
           <Section icon={Link2} title="Linked Evidence">
             {(item.linked_evidence || []).length > 0 ? (
               <ul className="space-y-1">
@@ -91,14 +100,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             ) : <p className="text-xs text-muted-foreground">No linked evidence recorded.</p>}
           </Section>
 
-          {/* Agent identity */}
-          {isAgent ? (
-            <Section icon={ShieldCheck} title="Agent Identity">
-              <div><span className="text-muted-foreground">Agent ID:</span> <span className="font-mono text-xs">{item.agent_id}</span></div>
-              <div><span className="text-muted-foreground">Owner (as submitted):</span> {item.owner_name || "—"} · {item.owner_email || "—"}</div>
-              <div className="flex items-center gap-2"><AutonomyBadge level={item.autonomy_level} /><span className="text-xs text-muted-foreground">requested autonomy</span></div>
-            </Section>
-          ) : (
+          {!isAgent && (
             <Section icon={ShieldCheck} title="Agent Identity">
               <div className="flex items-center gap-2">
                 <span className="font-medium">{item.agent_name || item.agent_id}</span>
