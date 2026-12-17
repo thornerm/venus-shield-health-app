@@ -16,7 +16,8 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const endRef = useRef(null);
+  const messageAreaRef = useRef(null);
+  const pendingRef = useRef(null);
 
   const loadConversations = async () => {
     const list = await base44.agents.listConversations({ agent_name: agentName });
@@ -45,14 +46,28 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
     }
     let cancelled = false;
     let receivedUpdate = false;
+    const showMessages = (items) => {
+      const pending = pendingRef.current;
+      if (pending?.conversationId === activeId) {
+        const recorded = items.slice(pending.baseCount).some((message) => message.role === "user" && message.content === pending.message.content);
+        if (recorded) {
+          pending.confirmed = true;
+          if (pending.sent) pendingRef.current = null;
+        } else {
+          setMessages([...items, pending.message]);
+          return;
+        }
+      }
+      setMessages(items);
+    };
     (async () => {
       const conv = await base44.agents.getConversation(activeId);
-      if (!cancelled && !receivedUpdate) setMessages(conv?.messages || []);
+      if (!cancelled && !receivedUpdate) showMessages(conv?.messages || []);
     })();
     const unsubscribe = base44.agents.subscribeToConversation(activeId, (data) => {
       if (data?.messages) {
         receivedUpdate = true;
-        setMessages(data.messages);
+        showMessages(data.messages);
       }
     });
     return () => {
@@ -62,7 +77,8 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
   }, [activeId]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const area = messageAreaRef.current;
+    if (area) area.scrollTop = area.scrollHeight;
   }, [messages]);
 
   const send = async (text) => {
@@ -71,6 +87,7 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
     setSending(true);
     setSendError("");
     const pendingMessage = { role: "user", content };
+    let pending = null;
     try {
       let conv = conversations.find((c) => c.id === activeId);
       if (!conv) {
@@ -78,13 +95,23 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
           agent_name: agentName,
           metadata: { name: content.slice(0, 60), description: content.slice(0, 120) },
         });
-        setActiveId(conv.id);
       }
+      pending = { conversationId: conv.id, message: pendingMessage, baseCount: activeId === conv.id ? messages.length : 0, sent: false, confirmed: false };
+      pendingRef.current = pending;
+      if (activeId !== conv.id) setActiveId(conv.id);
       setMessages((prev) => [...prev, pendingMessage]);
       await base44.agents.addMessage(conv, { role: "user", content });
+      pending.sent = true;
+      if (pending.confirmed && pendingRef.current === pending) pendingRef.current = null;
       loadConversations().catch(() => setSendError("Your message was sent, but the conversation list could not be refreshed."));
       return true;
     } catch (error) {
+      if (pending?.confirmed) {
+        if (pendingRef.current === pending) pendingRef.current = null;
+        setSendError("Your reply was recorded, but the advisor response could not be confirmed.");
+        return true;
+      }
+      if (pendingRef.current === pending) pendingRef.current = null;
       setMessages((prev) => prev.filter((message) => message !== pendingMessage));
       setSendError(error?.response?.data?.error || error?.message || "Message could not be sent. Your reply is still in the box.");
       return false;
@@ -94,6 +121,7 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
   };
 
   const startNew = () => {
+    pendingRef.current = null;
     setActiveId(null);
     setMessages([]);
     setSendError("");
@@ -115,7 +143,7 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
       />
 
       <section className="vs-card flex min-h-[560px] flex-col overflow-hidden">
-        <div className="vs-scroll flex-1 space-y-4 overflow-y-auto p-4 lg:max-h-[62vh]">
+        <div ref={messageAreaRef} className="vs-scroll max-h-[62vh] min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           {isEmpty ? (
             <div className="flex h-full flex-col items-center justify-center px-2 py-10 text-center">
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/12">
@@ -147,7 +175,6 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
               Working through your configuration...
             </div>
           )}
-          <div ref={endRef} />
         </div>
 
         {sendError && <p role="alert" className="border-t border-border px-4 py-2 text-sm text-blocked">{sendError}</p>}
