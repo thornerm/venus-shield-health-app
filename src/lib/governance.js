@@ -1,7 +1,5 @@
 import { base44 } from "@/api/base44Client";
 import { notifySecurityEvent } from "@/lib/notifications";
-import { UNATTRIBUTED, normalizeActor } from "@/lib/identity";
-import { generateRequestUid } from "@/lib/metrics";
 
 /**
  * Actor attribution. Every requester and decider is the authenticated user
@@ -87,9 +85,6 @@ export const DEMO_SCENARIOS = [
   },
 ];
 
-const now = () => new Date().toISOString();
-const AUTO_ALLOW_ACTOR = "Governance Engine (auto-allow)";
-
 /**
  * Core governance engine. Evaluates a proposed agent action against its passport
  * and ALL active policies, writes a full ActionRecord with a step-by-step
@@ -171,57 +166,21 @@ export async function denyAction(actionId, actor, reasonText = "") {
   return decide({ kind: "action", decision: "deny", id: actionId, reason: reasonText });
 }
 
-export async function revokeAgent(agentId, actor, reasonText = "") {
-  if (actor?.role !== "admin") return { ok: false, error: "Only a governance admin can revoke a passport." };
-  const agents = await base44.entities.ShieldAgent.filter({ agent_id: agentId });
-  const agent = agents?.[0];
-  if (!agent) return { ok: false, error: "Agent not found." };
-  if (!agent.is_active) return { ok: false, error: "This passport is already revoked." };
-  const decidedBy = actor?.display || UNATTRIBUTED;
-  await base44.entities.ShieldAgent.update(agent.id, {
-    is_active: false,
-    review_status: "needs_attention",
-    version_history: [...(agent.version_history || []), { version: agent.passport_version || 1, changed_by: decidedBy, changed_at: now(), summary: `Passport revoked${reasonText ? ": " + reasonText : "."}` }],
-  });
-  // A revoked passport must not keep working runtime credentials.
+async function updatePassportLifecycle(payload) {
   try {
-    await base44.entities.AgentApiKey.updateMany(
-      { agent_id: agent.agent_id, status: "active" },
-      { $set: { status: "revoked", revoked_at: now(), revoked_by: decidedBy } }
-    );
-  } catch (e) { /* the runtime also refuses a passport that is not active */ }
-  await base44.entities.ActionRecord.create({
-    agent_id: agent.agent_id, agent_name: agent.name, action_type: "revoke_passport", target_system: "governance",
-    amount_usd: 0, params: { reason: reasonText }, decision: "blocked", status: "blocked",
-    requested_by: decidedBy, decided_by: decidedBy, decided_date: now(),
-    reasons: [`Passport revoked by ${decidedBy}${reasonText ? ": " + reasonText : "."}`],
-    blast_radius_score: 4, reversibility: "partially_reversible",
-  });
-  return { ok: true };
+    const res = await base44.functions.invoke("passportLifecycle", payload);
+    return res?.data || { ok: false, error: "Passport update failed." };
+  } catch (e) {
+    return { ok: false, error: e?.response?.data?.error || e?.message || "Passport update failed." };
+  }
 }
 
-export async function renewAgent(agentId, actor, newExpiryIso, reasonText = "") {
-  if (actor?.role !== "admin") return { ok: false, error: "Only a governance admin can renew a passport." };
-  const agents = await base44.entities.ShieldAgent.filter({ agent_id: agentId });
-  const agent = agents?.[0];
-  if (!agent) return { ok: false, error: "Agent not found." };
-  const decidedBy = actor?.display || UNATTRIBUTED;
-  const newVersion = (agent.passport_version || 1) + 1;
-  await base44.entities.ShieldAgent.update(agent.id, {
-    passport_expires_at: newExpiryIso,
-    passport_version: newVersion,
-    is_active: true,
-    review_status: "reviewed",
-    version_history: [...(agent.version_history || []), { version: newVersion, changed_by: decidedBy, changed_at: now(), summary: `Passport renewed until ${newExpiryIso}${reasonText ? ": " + reasonText : "."}` }],
-  });
-  await base44.entities.ActionRecord.create({
-    agent_id: agent.agent_id, agent_name: agent.name, action_type: "renew_passport", target_system: "governance",
-    amount_usd: 0, params: { new_expiry: newExpiryIso, reason: reasonText }, decision: "allow", status: "executed",
-    requested_by: decidedBy, decided_by: decidedBy, decided_date: now(),
-    reasons: [`Passport renewed by ${decidedBy} until ${newExpiryIso}${reasonText ? ": " + reasonText : "."}`],
-    blast_radius_score: 1, reversibility: "reversible",
-  });
-  return { ok: true };
+export async function revokeAgent(recordId, actor, reasonText = "") {
+  return updatePassportLifecycle({ agent_record_id: recordId, action: "revoke", reason: reasonText });
+}
+
+export async function renewAgent(recordId, actor, newExpiryIso, reasonText = "") {
+  return updatePassportLifecycle({ agent_record_id: recordId, action: "renew", new_expiry: newExpiryIso, reason: reasonText });
 }
 
 export function riskForAgent(agent, actions = []) {

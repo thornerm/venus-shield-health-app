@@ -48,7 +48,7 @@ export default function PassportDetail() {
 
   const onRevoke = async () => {
     setBusy("revoke"); setError("");
-    const res = await revokeAgent(agent.agent_id, actor, reason);
+    const res = await revokeAgent(agent.id, actor, reason);
     if (res?.ok === false) setError(res.error);
     setReason(""); setBusy(""); load();
   };
@@ -56,7 +56,7 @@ export default function PassportDetail() {
     if (!renewDate) return;
     setBusy("renew"); setError("");
     const iso = new Date(renewDate).toISOString();
-    const res = await renewAgent(agent.agent_id, actor, iso, reason);
+    const res = await renewAgent(agent.id, actor, iso, reason);
     if (res?.ok === false) setError(res.error);
     setReason(""); setRenewDate(""); setShowRenew(false); setBusy(""); load();
   };

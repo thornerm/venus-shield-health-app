@@ -3,7 +3,7 @@
 //
 // Only the passport's owner, its creator, or a governance admin may change the
 // runtime state. The passport boundary fields themselves stay governed by the
-// ShieldAgent write rules (creator or admin only), which is why this runs
+// ShieldAgent write rules (admin only), which is why this runs
 // through the service role — so the caller is authorized explicitly below.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
