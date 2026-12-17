@@ -83,6 +83,14 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             </div>
           </Section>
 
+          <Section icon={Link2} title="Linked Evidence">
+            {(item.linked_evidence || []).length > 0 ? (
+              <ul className="space-y-1">
+                {item.linked_evidence.map((e, i) => <li key={i} className="font-mono text-xs break-all">{e}</li>)}
+              </ul>
+            ) : <p className="text-xs text-muted-foreground">No linked evidence recorded.</p>}
+          </Section>
+
           {/* Agent identity */}
           {isAgent ? (
             <Section icon={ShieldCheck} title="Agent Identity">
@@ -160,13 +168,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             </Section>
           )}
 
-          <Section icon={Link2} title="Linked Evidence">
-            {(item.linked_evidence || []).length > 0 ? (
-              <ul className="space-y-1">
-                {item.linked_evidence.map((e, i) => <li key={i} className="font-mono text-xs break-all">{e}</li>)}
-              </ul>
-            ) : <p className="text-xs text-muted-foreground">No linked evidence recorded.</p>}
-          </Section>
+
 
           {!isAgent && passport && (
             <Section icon={ShieldCheck} title="Passport Boundary" tone="warn">
