@@ -39,10 +39,12 @@ export default function GuardrailsStep({ form, set }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="Financial Limit (USD)" hint="0 means no monetary exposure is allowed.">
+        <FormField label="Financial Limit (USD)" required hint="Enter 0 for a zero-dollar limit.">
           <Input
+            aria-label="Financial Limit (USD)"
             type="number"
             min="0"
+            step="0.01"
             value={form.financial_limit_usd}
             onChange={(e) => set("financial_limit_usd", e.target.value)}
           />

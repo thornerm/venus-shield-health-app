@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { ShieldAlert } from "lucide-react";
 import FormField from "./FormField";
 
@@ -21,6 +22,10 @@ export default function AccessStep({ form, set }) {
           onChange={(e) => set("data_permissions", e.target.value)}
           placeholder="crm_read, crm_write"
         />
+      </FormField>
+
+      <FormField label="Linked Evidence" hint="One reference per line.">
+        <Textarea aria-label="Linked Evidence" value={form.linked_evidence} onChange={(e) => set("linked_evidence", e.target.value)} rows={3} />
       </FormField>
 
       <div className="flex gap-2.5 rounded-xl border border-border bg-surface/40 p-3.5">

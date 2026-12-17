@@ -9,6 +9,7 @@ import IdentityStep from "@/components/onboarding/IdentityStep";
 import AccessStep from "@/components/onboarding/AccessStep";
 import GuardrailsStep from "@/components/onboarding/GuardrailsStep";
 import ReviewStep from "@/components/onboarding/ReviewStep";
+import SubmittedRequestSummary from "@/components/onboarding/SubmittedRequestSummary";
 import { useAuth } from "@/lib/AuthContext";
 import { generateRequestUid } from "@/lib/metrics";
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Rocket } from "lucide-react";
@@ -24,8 +25,9 @@ const EMPTY_FORM = {
   systems: "",
   data_permissions: "",
   autonomy_level: "standard",
-  financial_limit_usd: 0,
+  financial_limit_usd: "",
   financial_limit_mode: "approval_threshold",
+  linked_evidence: "",
   prohibited_actions: "export_database",
 };
 
@@ -65,6 +67,9 @@ export default function AgentOnboarding() {
     if (step === 1 && splitList(form.systems).length === 0) {
       return "List at least one authorized system — otherwise every action is blocked.";
     }
+    if (step === 2 && (String(form.financial_limit_usd).trim() === "" || !Number.isFinite(Number(form.financial_limit_usd)) || Number(form.financial_limit_usd) < 0)) {
+      return "Enter a valid financial limit of zero or more.";
+    }
     return "";
   };
 
@@ -89,7 +94,7 @@ export default function AgentOnboarding() {
     try {
       const requesterDisplay = user ? `${user.full_name || ""} <${user.email || ""}>`.trim() : "";
       const requestUid = generateRequestUid("REQ");
-      await base44.entities.AgentApprovalRequest.create({
+      const saved = await base44.entities.AgentApprovalRequest.create({
         request_type: "new_agent",
         request_uid: requestUid,
         agent_id: form.agent_id.trim(),
@@ -98,8 +103,9 @@ export default function AgentOnboarding() {
         owner_email: form.owner_email.trim(),
         purpose: form.purpose.trim(),
         systems: splitList(form.systems),
-        financial_limit_usd: Number(form.financial_limit_usd) || 0,
+        financial_limit_usd: Number(form.financial_limit_usd),
         financial_limit_mode: form.financial_limit_mode,
+        linked_evidence: form.linked_evidence.split("\n").map((s) => s.trim()).filter(Boolean),
         autonomy_level: form.autonomy_level,
         prohibited_actions: splitList(form.prohibited_actions),
         data_permissions: splitList(form.data_permissions),
@@ -107,7 +113,7 @@ export default function AgentOnboarding() {
         status: "pending",
         approval_token: "tok_" + Math.random().toString(36).slice(2, 12),
       });
-      setSubmitted({ name: form.name.trim(), requestUid });
+      setSubmitted({ name: saved.name, requestUid: saved.request_uid, request: saved });
     } catch (err) {
       setError(err?.message || "Submission failed.");
     }
@@ -143,6 +149,7 @@ export default function AgentOnboarding() {
                 <span className="font-mono"> ({submitted.requestUid})</span>. No agent acts until its passport is approved.
               </span>
             </div>
+            <SubmittedRequestSummary request={submitted.request} />
             <p className="text-sm leading-relaxed text-muted-foreground">
               A governance approver reviews the requested autonomy, systems, financial limit and prohibited actions. Approval
               provisions the passport into the registry and the agent can then be evaluated.

@@ -25,6 +25,7 @@ export default function ReviewStep({ form }) {
         <Row label="Purpose">{form.purpose}</Row>
         <Row label="Systems">{list(form.systems).join(", ") || "none"}</Row>
         <Row label="Data permissions">{list(form.data_permissions).join(", ") || "none"}</Row>
+        <Row label="Linked evidence">{form.linked_evidence.split("\n").map((s) => s.trim()).filter(Boolean).join(", ") || "none"}</Row>
         <Row label="Autonomy"><span className="capitalize">{form.autonomy_level}</span></Row>
         <Row label="Financial limit">
           ${Number(form.financial_limit_usd || 0).toLocaleString()}
