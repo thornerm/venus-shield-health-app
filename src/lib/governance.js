@@ -150,7 +150,8 @@ async function decide(payload) {
     const res = await base44.functions.invoke("decide", payload);
     return res?.data || { ok: false, error: "Decision failed." };
   } catch (e) {
-    return { ok: false, error: e?.response?.data?.error || e?.message || "Decision failed." };
+    const error = e?.response?.data?.error || e?.message || "Decision failed.";
+    return { ok: false, error: error === "Request not found." ? "This request could not be found. It may have been removed or belongs to a different data environment. Refresh the queue before trying again." : error };
   }
 }
 
