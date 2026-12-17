@@ -18,6 +18,8 @@ const STEPS = ["Identity", "Access", "Guardrails", "Review"];
 
 const EMPTY_FORM = {
   agent_id: "",
+  request_uid: "",
+  environment: "prod",
   name: "",
   owner_name: "",
   owner_email: "",
@@ -54,7 +56,7 @@ export default function AgentOnboarding() {
         owner_email: f.owner_email || user.email || "",
       }));
     }
-  }, [user]);
+  }, [user?.id, user?.full_name, user?.email]);
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -93,11 +95,12 @@ export default function AgentOnboarding() {
     setError("");
     try {
       const requesterDisplay = user ? `${user.full_name || ""} <${user.email || ""}>`.trim() : "";
-      const requestUid = generateRequestUid("REQ");
+      const requestUid = form.request_uid.trim() || generateRequestUid("REQ");
       const saved = await base44.entities.AgentApprovalRequest.create({
         request_type: "new_agent",
         request_uid: requestUid,
         agent_id: form.agent_id.trim(),
+        environment: form.environment,
         name: form.name.trim(),
         owner_name: form.owner_name.trim(),
         owner_email: form.owner_email.trim(),
@@ -131,7 +134,7 @@ export default function AgentOnboarding() {
     <div className="space-y-6">
       <PageHeader
         title="Agent Onboarding"
-        subtitle="Walk a new agent from intake to an approved passport: identity, system access, security guardrails, then human review."
+        subtitle="Create a passport approval request in four steps: identity and environment, access and evidence, guardrails, then review."
         actions={
           <Button variant="outline" size="sm" asChild>
             <Link to="/approval-queue">Open Approval Queue</Link>

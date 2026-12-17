@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import PageHeader from "@/components/PageHeader";
@@ -132,9 +133,12 @@ export default function ApprovalQueue() {
         title="Approval Queue"
         subtitle="Every pending passport request and escalated action in one place, oldest first, for rapid administrator review."
         actions={
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
-          </Button>
+          <>
+            <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+              <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+            </Button>
+            <Button size="sm" asChild><Link to="/agent-onboarding">New request</Link></Button>
+          </>
         }
       />
 

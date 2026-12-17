@@ -22,6 +22,8 @@ export default function ReviewStep({ form }) {
       <div className="rounded-xl border border-border bg-surface/40 p-4">
         <Row label="Agent">{form.name} <span className="font-mono text-xs text-muted-foreground">{form.agent_id}</span></Row>
         <Row label="Owner">{form.owner_name} · {form.owner_email}</Row>
+        <Row label="Request UID">{form.request_uid.trim() || "Generated on submission"}</Row>
+        <Row label="Environment">{form.environment}</Row>
         <Row label="Purpose">{form.purpose}</Row>
         <Row label="Systems">{list(form.systems).join(", ") || "none"}</Row>
         <Row label="Data permissions">{list(form.data_permissions).join(", ") || "none"}</Row>
