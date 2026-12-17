@@ -11,6 +11,7 @@
 // The key check is shared with the status lookup (evaluateKeyAuthorization).
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+import { waitUntil } from "base44:runtime";
 import { evaluateGovernance, buildActionRecordPayload, evaluateKeyAuthorization, hashApiKey, rows, now } from "../../shared/engine.ts";
 
 const json = (body, status = 200) => Response.json(body, { status });
@@ -94,6 +95,26 @@ export default async function (req) {
     const record = await db.ActionRecord.create(buildActionRecordPayload({
       agent, action, result, source, requestedBy: `agent:${agentId}`, requestedViaKey: key.key_prefix,
     }));
+
+    // 4. Marketing KPI "Weekly policy evaluations": one event per confirmed
+    //    production runtime decision, whatever the verdict. This is the trusted
+    //    enforcement path itself — a live agent key, an active passport and a
+    //    real engine verdict on a prod action. Dry runs, UI trials, status
+    //    lookups and the pre-engine passport block above never reach this point,
+    //    so they are never counted. One emit per evaluation id, no payloads, and
+    //    a tracking failure can never change the verdict or fail the request.
+    if (action.environment === "prod") {
+      try {
+        base44.analytics.track({
+          eventName: "production_policy_evaluated",
+          properties: { evaluation_id: record.id, decision: result.decision, source },
+        });
+        // Let the batched send leave before the worker is released.
+        waitUntil(new Promise((resolve) => setTimeout(resolve, 1500)));
+      } catch (_) {
+        // analytics must never affect enforcement
+      }
+    }
 
     await db.AgentApiKey.update(key.id, { last_used_at: now() });
     // A blocked verdict is what raises the owner-facing alert: the alert queue is
