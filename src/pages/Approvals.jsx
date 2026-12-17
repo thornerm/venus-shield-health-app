@@ -37,6 +37,7 @@ export default function Approvals() {
   const [tabLoading, setTabLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [review, setReview] = useState(null);
   const [selected, setSelected] = useState([]);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -98,17 +99,19 @@ export default function Approvals() {
   };
 
   const run = async (fn, id, decision) => {
-    setBusy(id); setError("");
-    let recorded = false;
+    setBusy(id); setError(""); setSuccess("");
     try {
       const res = await fn();
-      if (res?.ok === false) setError(res.error || "Action failed.");
-      else recorded = true;
+      if (res?.ok !== true) {
+        setError(res?.error || "The decision could not be confirmed. Please refresh and try again.");
+        return;
+      }
+      if (decision) recordDecision(decision);
+      setReview(null);
+      setSuccess(`${decision.item.name || decision.item.action_type || "Request"} was ${decision.outcome}.`);
+      refresh();
     } catch (e) { setError(e?.message || "Action failed."); }
-    if (recorded && decision) recordDecision(decision);
-    setBusy("");
-    setReview(null);
-    refresh();
+    finally { setBusy(""); }
   };
 
   const handleApprove = (reason) => {
@@ -148,8 +151,8 @@ export default function Approvals() {
     setSelected([]); setBulkBusy(false); refresh();
   };
 
-  const openAgent = (item, intent) => setReview({ kind: "agent", item, intent });
-  const openAction = (item, intent) => setReview({ kind: "action", item, intent });
+  const openAgent = (item, intent) => { setError(""); setReview({ kind: "agent", item, intent }); };
+  const openAction = (item, intent) => { setError(""); setReview({ kind: "action", item, intent }); };
 
   const tabs = TABS.map((t) => ({
     value: t.value,
@@ -171,6 +174,7 @@ export default function Approvals() {
         }
       />
 
+      {success && <div role="status" className="rounded-xl border border-allow/30 bg-allow/10 px-4 py-2.5 text-sm text-allow">{success}</div>}
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-blocked/30 bg-blocked/10 px-4 py-2.5 text-sm text-blocked">
           <AlertTriangle className="h-4 w-4 shrink-0" />{error}
@@ -343,7 +347,7 @@ export default function Approvals() {
 
       <ReviewPanel
         open={!!review}
-        onOpenChange={(o) => !o && setReview(null)}
+        onOpenChange={(o) => !o && !busy && setReview(null)}
         item={review?.item}
         kind={review?.kind}
         intent={review?.intent}
@@ -352,6 +356,7 @@ export default function Approvals() {
         onDeny={handleDeny}
         canApprove={review ? (review.kind === "agent" ? canApproveAgent(review.item) : canApproveAction(review.item)) : false}
         cannotApproveReason={review ? cannotReason(review.kind, review.item) : ""}
+        decisionError={error}
         busy={!!busy}
       />
     </div>

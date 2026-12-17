@@ -39,6 +39,7 @@ export default function ApprovalQueue() {
   const [review, setReview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -85,34 +86,37 @@ export default function ApprovalQueue() {
     else setActions((prev) => prev.filter((a) => a.id !== entry.item.id));
   };
 
-  const run = async (fn, entry) => {
+  const run = async (fn, entry, outcome) => {
     setBusy(true);
     setError("");
+    setSuccess("");
     try {
       const res = await fn();
-      if (res?.ok === false) setError(res.error || "Decision failed.");
+      if (res?.ok !== true) setError(res?.error || "The decision could not be confirmed. Please refresh and try again.");
       else {
         removeEntry(entry);
         setReview(null);
+        setSuccess(`${entry.item.name || entry.item.action_type || "Request"} was ${outcome}.`);
       }
     } catch (e) {
       setError(e?.message || "Decision failed.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   const handleApprove = (reason) => {
     if (!review) return;
     const { kind, item } = review;
-    if (kind === "agent") run(() => approveAgentRequest(item.id, actor, reason), review);
-    else run(() => approveAction(item.id, actor, reason), review);
+    if (kind === "agent") run(() => approveAgentRequest(item.id, actor, reason), review, "approved");
+    else run(() => approveAction(item.id, actor, reason), review, "approved");
   };
 
   const handleDeny = (reason) => {
     if (!review) return;
     const { kind, item } = review;
-    if (kind === "agent") run(() => denyAgentRequest(item.id, actor, reason), review);
-    else run(() => denyAction(item.id, actor, reason), review);
+    if (kind === "agent") run(() => denyAgentRequest(item.id, actor, reason), review, "denied");
+    else run(() => denyAction(item.id, actor, reason), review, "denied");
   };
 
   const reviewItem = review?.item;
@@ -140,6 +144,7 @@ export default function ApprovalQueue() {
         </div>
       )}
 
+      {success && <div role="status" className="flex items-center gap-2 rounded-xl border border-allow/30 bg-allow/10 px-4 py-2.5 text-sm text-allow"><CheckCircle2 className="h-4 w-4 shrink-0" />{success}</div>}
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-blocked/30 bg-blocked/10 px-4 py-2.5 text-sm text-blocked">
           <AlertTriangle className="h-4 w-4 shrink-0" />{error}
@@ -197,7 +202,7 @@ export default function ApprovalQueue() {
 
       <ReviewPanel
         open={!!review}
-        onOpenChange={(open) => !open && setReview(null)}
+        onOpenChange={(open) => !open && !busy && setReview(null)}
         item={reviewItem}
         kind={review?.kind}
         passport={review?.kind === "action" ? agents.find((a) => a.agent_id === reviewItem?.agent_id) : null}
