@@ -131,7 +131,7 @@ export default function PassportDetail() {
         </CardContent>
       </Card>
 
-      <ModificationRequestCard agent={agent} user={user} onSubmitted={load} />
+      {(isAdmin || (user?.id && agent.created_by_id === user.id)) && <ModificationRequestCard agent={agent} user={user} onSubmitted={load} />}
 
       {isAdmin && (
         <Card>

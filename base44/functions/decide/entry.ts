@@ -117,15 +117,13 @@ export default async function (req) {
 
         // Who actually filed this request, resolved from the record's server-set
         // creator. The owner_email/requested_by on the request are display text,
-        // so a forged owner cannot authorize a passport change.
+        // so they cannot authorize a passport change.
         const requesterUser = request.created_by_id
           ? await db.User.get(request.created_by_id).catch((e) => (e.status === 404 || e.status === 403 ? null : Promise.reject(e)))
           : null;
-        const requesterEmail = String(requesterUser?.email || "").toLowerCase();
-        const isAgentOwner = !!requesterEmail && requesterEmail === String(existing.owner_email || "").toLowerCase();
         const isAgentCreator = !!request.created_by_id && existing.created_by_id === request.created_by_id;
-        if (!isAgentOwner && !isAgentCreator && requesterUser?.role !== "admin") {
-          return deny("This modification request was not submitted by the agent's owner, so it cannot be approved.", 403);
+        if (!isAgentCreator && requesterUser?.role !== "admin") {
+          return deny("This modification request was not submitted by an admin or the agent's creator, so it cannot be approved.", 403);
         }
         // The agent's owner may not approve a change to their own passport.
         const ownerSelfErr = selfApprovalError(user, { ownerEmail: existing.owner_email });
