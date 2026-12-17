@@ -9,6 +9,7 @@ import ReviewPanel from "@/components/ReviewPanel";
 import SkeletonRows from "@/components/SkeletonRows";
 import { approveAgentRequest, approveAction, denyAgentRequest, denyAction } from "@/lib/governance";
 import { fetchAll } from "@/lib/fetchAll";
+import { detectPolicyConflicts } from "@/lib/policyGaps";
 import { useAuth } from "@/lib/AuthContext";
 import { AlertTriangle, CheckCircle2, ClipboardList, RefreshCw, ShieldAlert } from "lucide-react";
 
@@ -35,6 +36,7 @@ export default function ApprovalQueue() {
   const [requests, setRequests] = useState([]);
   const [actions, setActions] = useState([]);
   const [agents, setAgents] = useState([]);
+  const [policies, setPolicies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [review, setReview] = useState(null);
@@ -44,14 +46,16 @@ export default function ApprovalQueue() {
 
   const load = async () => {
     setLoading(true);
-    const [requestPage, actionPage, agentList] = await Promise.all([
+    const [requestPage, actionPage, agentList, policyList] = await Promise.all([
       base44.entities.AgentApprovalRequest.filter({ status: "pending" }, { sort: "-created_date", limit: 100 }),
       base44.entities.ActionRecord.filter({ status: "pending_approval" }, { sort: "-created_date", limit: 100 }),
       fetchAll(base44.entities.ShieldAgent),
+      fetchAll(base44.entities.ShieldPolicy, { is_active: true }).catch(() => []),
     ]);
     setRequests(requestPage?.items || []);
     setActions(actionPage?.items || []);
     setAgents(agentList || []);
+    setPolicies(policyList || []);
     setLoading(false);
   };
 
@@ -67,6 +71,8 @@ export default function ApprovalQueue() {
   };
   const canApproveAction = (a) => canDecide && a.requested_by !== actor?.display;
   const missingPassport = (r) => canDecide && !loading && r.request_type === "modified_passport" && !agents.some((agent) => agent.agent_id === r.agent_id);
+  // Only modification requests with detected conflicts are flagged.
+  const conflictsFor = (r) => detectPolicyConflicts(r, policies);
 
   const queue = useMemo(() => {
     const all = [
@@ -203,6 +209,7 @@ export default function ApprovalQueue() {
               canApprove={entry.kind === "agent" ? canApproveAgent(entry.item) : canApproveAction(entry.item)}
               blockedReason={reviewBlockedReason}
               missingPassport={entry.kind === "agent" && missingPassport(entry.item)}
+              policyConflicts={entry.kind === "agent" ? conflictsFor(entry.item) : []}
             />
           ))
         )}
@@ -220,6 +227,7 @@ export default function ApprovalQueue() {
         cannotApproveReason={reviewBlockedReason}
         decisionError={error}
         approvalWarning={review?.kind === "agent" && missingPassport(reviewItem) ? "The original passport was not found. Restore it before approving, or deny this request." : null}
+        policyConflicts={review?.kind === "agent" ? conflictsFor(reviewItem) : []}
         onRefresh={() => { setReview(null); setError(""); load(); }}
         busy={busy}
       />

@@ -3,6 +3,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFo
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import AutonomyBadge from "@/components/AutonomyBadge";
+import PolicyGapSummary from "@/components/passport/PolicyGapSummary";
 import { VerdictBadge, StatusBadge } from "@/components/VerdictBadge";
 import { FINANCIAL_LIMIT_MODES } from "@/lib/governance";
 import { ageLabel, fmtDate, deadlineStatus, approvalExpirationStatus, displayUid } from "@/lib/metrics";
@@ -41,7 +42,7 @@ const APPROVE_BTN = "bg-allow text-allow-foreground shadow-soft hover:bg-allow/9
  * passes the same authorization checks it did before — an intent carried in
  * from a row control only highlights which decision is being confirmed.
  */
-export default function ReviewPanel({ open, onOpenChange, item, kind, passport, onApprove, onDeny, canApprove, cannotApproveReason, busy, intent, decisionError, approvalWarning, onRefresh }) {
+export default function ReviewPanel({ open, onOpenChange, item, kind, passport, onApprove, onDeny, canApprove, cannotApproveReason, busy, intent, decisionError, approvalWarning, onRefresh, policyConflicts }) {
   const [reason, setReason] = useState("");
   useEffect(() => { setReason(""); }, [item?.id]);
 
@@ -208,6 +209,8 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
               </ul>
             </Section>
           )}
+
+          <PolicyGapSummary conflicts={policyConflicts} />
 
           {/* Decision controls */}
           <Section icon={Check} title="Decision">
