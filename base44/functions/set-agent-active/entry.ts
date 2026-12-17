@@ -1,9 +1,10 @@
 // base44/functions/set-agent-active/entry.ts
 // Activates or deactivates a governed agent passport.
 //
-// Any signed-in governance user may change the runtime state; the passport
-// boundary fields themselves stay governed by the ShieldAgent write rules
-// (creator or admin only), which is why this runs through the service role.
+// Only the passport's owner, its creator, or a governance admin may change the
+// runtime state. The passport boundary fields themselves stay governed by the
+// ShieldAgent write rules (creator or admin only), which is why this runs
+// through the service role — so the caller is authorized explicitly below.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 
@@ -25,13 +26,22 @@ export default async function (req) {
     }
 
     // Resolve access as the caller before elevating this one runtime-state write.
-    // Governance members can manage passports they can read, not arbitrary IDs.
     const agent = await base44.entities.ShieldAgent.get(recordId).catch((e) => (e.status === 404 || e.status === 403 ? null : Promise.reject(e)));
     if (!agent) return json({ error: "Passport not found or access denied" }, 404);
 
+    // The write below runs as the service role, so being able to read a passport
+    // is not authorization. Only its owner, its creator or an admin may switch it.
+    const isAdmin = user.role === "admin";
+    const callerEmail = String(user.email || "").toLowerCase();
+    const isOwner = !!callerEmail && callerEmail === String(agent.owner_email || "").toLowerCase();
+    const isCreator = !!agent.created_by_id && agent.created_by_id === user.id;
+    if (!isAdmin && !isOwner && !isCreator) {
+      return json({ error: "Only the passport's owner or a governance admin can change its runtime state." }, 403);
+    }
+
     // Switching a passport off is the safe direction and stays with its owner.
     // Switching it back on reverses a revocation, which only an admin may do.
-    if (isActive && agent.is_active === false && user.role !== "admin") {
+    if (isActive && agent.is_active === false && !isAdmin) {
       return json({ error: "Only a governance admin can reactivate a revoked passport." }, 403);
     }
     const db = base44.asServiceRole.entities;

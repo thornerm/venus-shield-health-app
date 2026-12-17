@@ -40,6 +40,18 @@ function selfApprovalError(user, { createdById, requester, ownerEmail } = {}) {
   return null;
 }
 
+/**
+ * Approval expirations come from the request, so they are only honored inside a
+ * sane window: a past date is meaningless and a distant one would mint a
+ * long-lived passport, so anything beyond 30 days is clamped.
+ */
+const APPROVAL_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+function sanitizeApprovalExpiry(value) {
+  const parsed = Date.parse(String(value ?? ""));
+  if (!Number.isFinite(parsed) || parsed <= Date.now()) return null;
+  return new Date(Math.min(parsed, Date.now() + APPROVAL_WINDOW_MS)).toISOString();
+}
+
 const deny = (error, status = 200) => Response.json({ ok: false, error }, { status });
 
 export default async function (req) {
@@ -76,8 +88,10 @@ export default async function (req) {
       if (selfErr) return deny(selfErr, 403);
       if (request.status !== "pending") return deny(`This request is already ${request.status}. Stale decisions are rejected.`);
 
+      // Record only the decision written here. A pending request cannot carry a
+      // legitimate prior decision, so any entries it does hold came from the
+      // submitter and must not survive into the audit trail.
       const history = [
-        ...(request.decision_history || []),
         {
           actor: decidedBy,
           action: decision === "approve" ? "approved" : "denied",
@@ -157,7 +171,7 @@ export default async function (req) {
         passport_version: 1,
         review_status: "reviewed",
         runtime_health: "unknown",
-        passport_expires_at: request.approval_expires_at || null,
+        passport_expires_at: sanitizeApprovalExpiry(request.approval_expires_at),
         version_history: [
           { version: 1, changed_by: decidedBy, changed_at: now(), summary: `Passport provisioned on approval of ${request.request_uid || id}.` },
         ],

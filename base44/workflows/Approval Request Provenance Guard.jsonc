@@ -1,0 +1,74 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "approval_request_provenance_guard",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "check_submitted_fields": {
+          "switch": [
+            {
+              "when": "${ (.trigger.data.proposed.decision_history // []) != [] or (.trigger.data.proposed.reasons // []) != [] or (.trigger.data.proposed.decided_by // \"\") != \"\" or (.trigger.data.proposed.decided_date // \"\") != \"\" }",
+              "then": "reject_supplied_decision",
+              "x-base44": {
+                "title": "Request carries its own decision trail"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "allow_request"
+            }
+          ],
+          "x-base44": {
+            "title": "Check submitted fields",
+            "description": "Decision fields must never come from the submitter"
+          }
+        }
+      },
+      {
+        "reject_supplied_decision": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": false,
+              "reason": "A request cannot include its own decision history, decider or reasons. Submit it without those fields; governance records the decision."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Reject supplied decision trail"
+          }
+        }
+      },
+      {
+        "allow_request": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": true
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Continue"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Approval Request Provenance Guard",
+  "trigger": {
+    "condition": "${ .trigger.data.entity_name == \"AgentApprovalRequest\" and .trigger.data.operation == \"create\" }",
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "entity_before_write"
+    }
+  },
+  "description": "Rejects approval requests that arrive carrying their own decision trail, so only the governance decision itself can record who approved what."
+}

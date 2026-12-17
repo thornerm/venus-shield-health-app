@@ -87,7 +87,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
           {isAgent ? (
             <Section icon={ShieldCheck} title="Agent Identity">
               <div><span className="text-muted-foreground">Agent ID:</span> <span className="font-mono text-xs">{item.agent_id}</span></div>
-              <div><span className="text-muted-foreground">Owner:</span> {item.owner_name || "—"} · {item.owner_email || "—"}</div>
+              <div><span className="text-muted-foreground">Owner (as submitted):</span> {item.owner_name || "—"} · {item.owner_email || "—"}</div>
               <div className="flex items-center gap-2"><AutonomyBadge level={item.autonomy_level} /><span className="text-xs text-muted-foreground">requested autonomy</span></div>
             </Section>
           ) : (
@@ -150,9 +150,12 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
 
           {/* Reason for the flag */}
           {flagReasons.length > 0 && (
-            <Section icon={AlertTriangle} title="Reason for the Flag">
+            <Section icon={AlertTriangle} title={isAgent ? "Requester Rationale (submitted)" : "Reason for the Flag"}>
+              {isAgent && (
+                <p className="text-xs text-muted-foreground">Written by the requester, not by governance. Treat it as a claim, not a finding.</p>
+              )}
               <ul className="vs-scroll max-h-56 space-y-1.5 overflow-y-auto text-xs leading-relaxed text-muted-foreground">
-                {flagReasons.map((r, i) => <li key={i} className="font-mono">{r}</li>)}
+                {flagReasons.map((r, i) => <li key={i} className={isAgent ? "italic" : "font-mono"}>{r}</li>)}
               </ul>
             </Section>
           )}
@@ -185,7 +188,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             </div>
           </Section>
 
-          {history.length > 0 && (
+          {alreadyDecided && history.length > 0 && (
             <Section icon={History} title="Decision History">
               <ul className="space-y-1 text-xs">
                 {history.map((h, i) => (
