@@ -187,7 +187,7 @@ export default function ApprovalQueue() {
               key={`${entry.kind}-${entry.item.id}`}
               kind={entry.kind}
               item={entry.item}
-              onReview={() => setReview(entry)}
+              onReview={() => { setError(""); setReview(entry); }}
               canApprove={entry.kind === "agent" ? canApproveAgent(entry.item) : canApproveAction(entry.item)}
               blockedReason={reviewBlockedReason}
             />
@@ -205,6 +205,7 @@ export default function ApprovalQueue() {
         onDeny={handleDeny}
         canApprove={reviewCanApprove}
         cannotApproveReason={reviewBlockedReason}
+        decisionError={error}
         busy={busy}
       />
     </div>

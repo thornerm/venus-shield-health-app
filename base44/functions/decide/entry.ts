@@ -113,7 +113,7 @@ export default async function (req) {
 
       if (request.request_type === "modified_passport") {
         const existing = rows(await db.ShieldAgent.filter({ agent_id: request.agent_id }))[0];
-        if (!existing) return deny(`Agent ${request.agent_id} no longer exists.`, 404);
+        if (!existing) return deny(`The agent passport for ${request.agent_id} could not be found. Restore the original passport before approving, or deny this request and submit a new registration.`, 404);
 
         // Who actually filed this request, resolved from the record's server-set
         // creator. The owner_email/requested_by on the request are display text,

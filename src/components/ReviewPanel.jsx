@@ -41,7 +41,7 @@ const APPROVE_BTN = "bg-allow text-allow-foreground shadow-soft hover:bg-allow/9
  * passes the same authorization checks it did before — an intent carried in
  * from a row control only highlights which decision is being confirmed.
  */
-export default function ReviewPanel({ open, onOpenChange, item, kind, passport, onApprove, onDeny, canApprove, cannotApproveReason, busy, intent }) {
+export default function ReviewPanel({ open, onOpenChange, item, kind, passport, onApprove, onDeny, canApprove, cannotApproveReason, busy, intent, decisionError }) {
   const [reason, setReason] = useState("");
   useEffect(() => { setReason(""); }, [item?.id]);
 
@@ -204,6 +204,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
 
           {/* Decision controls */}
           <Section icon={Check} title="Decision">
+            {decisionError && <div role="alert" className="rounded-md bg-blocked/10 px-3 py-2 text-sm text-blocked">{decisionError}</div>}
             {alreadyDecided ? (
               <div className="flex items-start gap-2 rounded-md bg-surface/60 px-3 py-2 text-sm text-muted-foreground">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" />
