@@ -4,17 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import Field from "@/components/onboarding/FormField";
 import { FINANCIAL_LIMIT_MODES } from "@/lib/governance";
 import { generateRequestUid } from "@/lib/metrics";
 import { PencilLine, CheckCircle2 } from "lucide-react";
 
 const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const SELECT = "mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm";
-
-function Field({ label, children }) {
-  return <div><Label className="text-sm">{label}</Label><div className="mt-1">{children}</div></div>;
-}
 
 export default function ModificationRequestCard({ agent, user, onSubmitted }) {
   const [open, setOpen] = useState(false);
@@ -70,7 +66,8 @@ export default function ModificationRequestCard({ agent, user, onSubmitted }) {
       setMsg({ ok: true, requestUid });
       setOpen(false);
     } catch (err) {
-      setMsg({ ok: false, text: err?.response?.data?.error || err?.message || "Submission failed." });
+      const detail = err?.response?.data?.error || err?.message || "Submission failed.";
+      setMsg({ ok: false, text: /permission denied/i.test(detail) ? "This account cannot submit the request. Only an admin or the passport's creator can request a modification; contact an admin if this seems incorrect." : detail });
       return;
     } finally {
       setBusy(false);
@@ -98,7 +95,7 @@ export default function ModificationRequestCard({ agent, user, onSubmitted }) {
                 </select>
               </Field>
               <Field label="Authorized Systems (comma-separated)"><Input value={form.systems} onChange={(e) => set("systems", e.target.value)} /></Field>
-              <Field label="Financial Limit (USD)"><Input type="number" value={form.financial_limit_usd} onChange={(e) => set("financial_limit_usd", e.target.value)} /></Field>
+              <Field label="Financial Limit (USD)"><Input type="number" min="0" step="any" required value={form.financial_limit_usd} onChange={(e) => set("financial_limit_usd", e.target.value)} /></Field>
               <Field label="Financial Limit Mode">
                 <select value={form.financial_limit_mode} onChange={(e) => set("financial_limit_mode", e.target.value)} className={SELECT}>
                   {Object.keys(FINANCIAL_LIMIT_MODES).map((k) => <option key={k} value={k}>{FINANCIAL_LIMIT_MODES[k].label}</option>)}
