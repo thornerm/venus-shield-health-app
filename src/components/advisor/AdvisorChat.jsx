@@ -15,6 +15,7 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const endRef = useRef(null);
 
   const loadConversations = async () => {
@@ -43,12 +44,16 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
       return undefined;
     }
     let cancelled = false;
+    let receivedUpdate = false;
     (async () => {
       const conv = await base44.agents.getConversation(activeId);
-      if (!cancelled) setMessages(conv?.messages || []);
+      if (!cancelled && !receivedUpdate) setMessages(conv?.messages || []);
     })();
     const unsubscribe = base44.agents.subscribeToConversation(activeId, (data) => {
-      if (data?.messages) setMessages(data.messages);
+      if (data?.messages) {
+        receivedUpdate = true;
+        setMessages(data.messages);
+      }
     });
     return () => {
       cancelled = true;
@@ -62,8 +67,10 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
 
   const send = async (text) => {
     const content = text.trim();
-    if (!content || sending) return;
+    if (!content || sending) return false;
     setSending(true);
+    setSendError("");
+    const pendingMessage = { role: "user", content };
     try {
       let conv = conversations.find((c) => c.id === activeId);
       if (!conv) {
@@ -73,9 +80,14 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
         });
         setActiveId(conv.id);
       }
-      setMessages((prev) => [...prev, { role: "user", content }]);
+      setMessages((prev) => [...prev, pendingMessage]);
       await base44.agents.addMessage(conv, { role: "user", content });
-      await loadConversations();
+      loadConversations().catch(() => setSendError("Your message was sent, but the conversation list could not be refreshed."));
+      return true;
+    } catch (error) {
+      setMessages((prev) => prev.filter((message) => message !== pendingMessage));
+      setSendError(error?.response?.data?.error || error?.message || "Message could not be sent. Your reply is still in the box.");
+      return false;
     } finally {
       setSending(false);
     }
@@ -84,6 +96,7 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
   const startNew = () => {
     setActiveId(null);
     setMessages([]);
+    setSendError("");
   };
 
   const awaitingReply =
@@ -137,6 +150,7 @@ export default function AdvisorChat({ agentName, suggestions = [], emptyTitle, e
           <div ref={endRef} />
         </div>
 
+        {sendError && <p role="alert" className="border-t border-border px-4 py-2 text-sm text-blocked">{sendError}</p>}
         <Composer onSend={send} disabled={awaitingReply} />
       </section>
     </div>

@@ -1,16 +1,22 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SendHorizontal } from "lucide-react";
 
 export default function Composer({ onSend, disabled }) {
   const [value, setValue] = useState("");
+  const sendingRef = useRef(false);
 
-  const submit = (input = value) => {
+  const submit = async (input = value) => {
     const text = input.trim();
-    if (!text || disabled) return;
-    setValue("");
-    onSend(text);
+    if (!text || disabled || sendingRef.current) return;
+    sendingRef.current = true;
+    try {
+      const sent = await onSend(text);
+      if (sent) setValue((current) => current === input ? "" : current);
+    } finally {
+      sendingRef.current = false;
+    }
   };
 
   return (
@@ -18,6 +24,8 @@ export default function Composer({ onSend, disabled }) {
       <div className="flex items-end gap-2">
         <Textarea
           value={value}
+          disabled={disabled}
+          aria-label="Message the advisor"
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -33,7 +41,7 @@ export default function Composer({ onSend, disabled }) {
           <SendHorizontal className="h-4 w-4" />
         </Button>
       </div>
-      <p className="mt-1.5 text-[11px] text-muted-foreground">Enter to send, Shift + Enter for a new line. The advisor reads your configuration only, it never changes it.</p>
+      <p className="mt-1.5 text-[11px] text-muted-foreground">{disabled ? "Please wait for the advisor to respond." : "Enter to send, Shift + Enter for a new line."}</p>
     </div>
   );
 }
