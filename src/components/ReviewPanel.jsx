@@ -108,7 +108,7 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             <Section icon={FileJson} title="Requested Operation">
               <div><span className="text-muted-foreground">Purpose:</span> {item.purpose}</div>
               <div><span className="text-muted-foreground">Systems requested:</span> {(item.systems || []).join(", ") || "none"}</div>
-              <div><span className="text-muted-foreground">Financial limit:</span> ${Number(item.financial_limit_usd || 0).toLocaleString()} ({FINANCIAL_LIMIT_MODES[item.financial_limit_mode || "approval_threshold"]?.label})</div>
+              <div><span className="text-muted-foreground">Financial limit:</span> {item.financial_limit_usd == null ? "Not recorded" : `$${Number(item.financial_limit_usd).toLocaleString()}`} ({FINANCIAL_LIMIT_MODES[item.financial_limit_mode || "approval_threshold"]?.label})</div>
               <div><span className="text-muted-foreground">Prohibited actions:</span> {(item.prohibited_actions || []).join(", ") || "none"}</div>
               {item.notes && <div className="text-xs italic text-muted-foreground">Notes: {item.notes}</div>}
             </Section>
@@ -160,13 +160,13 @@ export default function ReviewPanel({ open, onOpenChange, item, kind, passport, 
             </Section>
           )}
 
-          {(item.linked_evidence || []).length > 0 && (
-            <Section icon={Link2} title="Linked Evidence">
+          <Section icon={Link2} title="Linked Evidence">
+            {(item.linked_evidence || []).length > 0 ? (
               <ul className="space-y-1">
                 {item.linked_evidence.map((e, i) => <li key={i} className="font-mono text-xs break-all">{e}</li>)}
               </ul>
-            </Section>
-          )}
+            ) : <p className="text-xs text-muted-foreground">No linked evidence recorded.</p>}
+          </Section>
 
           {!isAgent && passport && (
             <Section icon={ShieldCheck} title="Passport Boundary" tone="warn">

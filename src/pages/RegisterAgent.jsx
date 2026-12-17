@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AUTONOMY_DEFINITIONS, FINANCIAL_LIMIT_MODES } from "@/lib/governance";
 import { generateRequestUid } from "@/lib/metrics";
 import { useAuth } from "@/lib/AuthContext";
+import SubmittedRequestSummary from "@/components/onboarding/SubmittedRequestSummary";
 import { UserPlus, CheckCircle2, Info } from "lucide-react";
 
 const AUTONOMY_KEYS = ["full", "standard", "restricted"];
@@ -70,8 +71,8 @@ export default function RegisterAgent() {
         status: "pending",
         approval_token: "tok_" + Math.random().toString(36).slice(2, 12),
       };
-      await base44.entities.AgentApprovalRequest.create(payload);
-      setDone({ ok: true, name: payload.name, uid: payload.request_uid });
+      const saved = await base44.entities.AgentApprovalRequest.create(payload);
+      setDone({ ok: true, name: saved.name, uid: saved.request_uid, request: saved });
       setForm((f) => ({ ...f, agent_id: "", name: "", purpose: "", systems: "", notes: "", data_permissions: "", request_uid: "", linked_evidence: "" }));
     } catch (err) {
       setDone({ ok: false, error: err?.message || "Submission failed." });
@@ -95,26 +96,26 @@ export default function RegisterAgent() {
           <CardContent>
             <form onSubmit={submit} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Agent ID" required><Input value={form.agent_id} onChange={(e) => set("agent_id", e.target.value)} placeholder="sales-agent" required /></Field>
-                <Field label="Agent Name" required><Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Sales Agent" required /></Field>
-                <Field label="Owner Name" required><Input value={form.owner_name} onChange={(e) => set("owner_name", e.target.value)} required /></Field>
-                <Field label="Owner Email" required><Input type="email" value={form.owner_email} onChange={(e) => set("owner_email", e.target.value)} required /></Field>
+                <Field label="Agent ID" required><Input aria-label="Agent ID" value={form.agent_id} onChange={(e) => set("agent_id", e.target.value)} placeholder="sales-agent" required /></Field>
+                <Field label="Agent Name" required><Input aria-label="Agent Name" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Sales Agent" required /></Field>
+                <Field label="Owner Name" required><Input aria-label="Owner Name" value={form.owner_name} onChange={(e) => set("owner_name", e.target.value)} required /></Field>
+                <Field label="Owner Email" required hint="Defaults to your account; you can change it."><Input aria-label="Owner Email" type="email" value={form.owner_email} onChange={(e) => set("owner_email", e.target.value)} required /></Field>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Request UID" hint="Leave blank to generate one"><Input value={form.request_uid} onChange={(e) => set("request_uid", e.target.value)} placeholder="REQ-2026-0007" /></Field>
+                <Field label="Request UID" hint="Leave blank to generate one"><Input aria-label="Request UID" value={form.request_uid} onChange={(e) => set("request_uid", e.target.value)} placeholder="REQ-2026-0007" /></Field>
                 <Field label="Environment" required>
-                  <select value={form.environment} onChange={(e) => set("environment", e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+                  <select aria-label="Environment" value={form.environment} onChange={(e) => set("environment", e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
                     {ENV_KEYS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 </Field>
               </div>
-              <Field label="Purpose" required><Input value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Manage sales pipeline & CRM deal stages" required /></Field>
+              <Field label="Purpose" required><Input aria-label="Purpose" value={form.purpose} onChange={(e) => set("purpose", e.target.value)} placeholder="Manage sales pipeline & CRM deal stages" required /></Field>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Authorized Systems" hint="Comma-separated"><Input value={form.systems} onChange={(e) => set("systems", e.target.value)} placeholder="crm, billing" /></Field>
-                <Field label="Financial Limit (USD)"><Input type="number" inputMode="decimal" min="0" step="0.01" value={form.financial_limit_usd} onChange={(e) => set("financial_limit_usd", e.target.value)} placeholder="5000" /></Field>
+                <Field label="Financial Limit (USD)" required hint="Enter 0 for a zero-dollar limit."><Input aria-label="Financial Limit (USD)" type="number" inputMode="decimal" min="0" step="0.01" value={form.financial_limit_usd} onChange={(e) => set("financial_limit_usd", e.target.value)} placeholder="5000" required /></Field>
               </div>
               <Field label="Financial Limit Mode" required>
-                <select value={form.financial_limit_mode} onChange={(e) => set("financial_limit_mode", e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+                <select aria-label="Financial Limit Mode" value={form.financial_limit_mode} onChange={(e) => set("financial_limit_mode", e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
                   {FIN_MODE_KEYS.map((k) => <option key={k} value={k}>{FINANCIAL_LIMIT_MODES[k].label}</option>)}
                 </select>
                 <div className="mt-1 text-xs text-muted-foreground">{FINANCIAL_LIMIT_MODES[form.financial_limit_mode].description}</div>
@@ -136,7 +137,7 @@ export default function RegisterAgent() {
                 </ul>
               </div>
 
-              <Field label="Linked Evidence" hint="One reference per line — URLs or document references the approver should see"><Textarea value={form.linked_evidence} onChange={(e) => set("linked_evidence", e.target.value)} rows={3} placeholder="https://wiki.example.com/agent-design" /></Field>
+              <Field label="Linked Evidence" hint="One reference per line — URLs or document references the approver should see"><Textarea aria-label="Linked Evidence" value={form.linked_evidence} onChange={(e) => set("linked_evidence", e.target.value)} rows={3} placeholder="https://wiki.example.com/agent-design" /></Field>
               <Field label="Notes"><Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={3} placeholder="Context for the approver…" /></Field>
 
               {done?.ok && (
@@ -144,6 +145,7 @@ export default function RegisterAgent() {
                   <CheckCircle2 className="h-4 w-4" /> Approval request <span className="font-mono">{done.uid}</span> submitted for "{done.name}". It is now pending human review in Approvals.
                 </div>
               )}
+              {done?.ok && <SubmittedRequestSummary request={done.request} />}
               {done?.ok === false && (
                 <div className="rounded-md bg-blocked/10 px-3 py-2 text-sm text-blocked">{done.error}</div>
               )}
