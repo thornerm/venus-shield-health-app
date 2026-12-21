@@ -10,6 +10,7 @@ import { RiskBadge } from "@/components/VerdictBadge";
 import DashboardHero from "@/components/dashboard/DashboardHero";
 import MetricCard, { TrendPill } from "@/components/dashboard/MetricCard";
 import AgentActivityChart from "@/components/dashboard/AgentActivityChart";
+import ActivityByAgentPanel from "@/components/dashboard/ActivityByAgentPanel";
 import RecentActionsPanel from "@/components/dashboard/RecentActionsPanel";
 import SkeletonRows from "@/components/SkeletonRows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -140,6 +141,8 @@ export default function Dashboard() {
       </div>
 
       <RiskStatusChart agents={agents} actions={fActions} />
+
+      <ActivityByAgentPanel actions={fActions} loading={loading} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2">
