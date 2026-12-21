@@ -6,6 +6,7 @@ import ExposureKpis from "@/components/executive/ExposureKpis";
 import ExposureByRisk from "@/components/executive/ExposureByRisk";
 import ExposureTrend from "@/components/executive/ExposureTrend";
 import AgentExposureTable from "@/components/executive/AgentExposureTable";
+import AgentRiskTrendChart from "@/components/executive/AgentRiskTrendChart";
 import { fetchAll } from "@/lib/fetchAll";
 import { agentExposureRows, exposureByRisk, exposureTotals } from "@/lib/exposure";
 import { RefreshCw } from "lucide-react";
@@ -64,6 +65,8 @@ export default function ExecutiveDashboard() {
             <ExposureByRisk data={byRisk} />
             <ExposureTrend agents={agents} actions={actions} />
           </div>
+
+          <AgentRiskTrendChart agents={agents} actions={actions} />
 
           <AgentExposureTable rows={rows} />
         </>
