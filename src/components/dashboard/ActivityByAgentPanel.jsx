@@ -61,11 +61,15 @@ export default function ActivityByAgentPanel({ actions = [], loading }) {
   }, [actions]);
 
   const shown = rows.slice(0, MAX_ROWS);
+  const blockedTotal = rows.reduce((n, r) => n + r.blocked, 0);
+  const description = rows.length
+    ? `${rows.length} agent${rows.length === 1 ? "" : "s"} recorded ${actions.length} action${actions.length === 1 ? "" : "s"} in this range, ${blockedTotal} blocked.`
+    : "Which agents are acting, how much, and how governance disposed of their actions.";
 
   return (
     <Panel
       title="Activity by Agent"
-      description="Which agents are acting, how much, and how governance disposed of their actions."
+      description={description}
       icon={Bot}
       contentClassName="p-0"
       action={
