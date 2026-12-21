@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  */
 export default function Panel({ title, description, action, icon: Icon, className, contentClassName, children }) {
   return (
-    <section className={cn("vs-card flex flex-col", className)}>
+    <section className={cn("vs-card flex flex-col overflow-hidden", className)}>
       {(title || action) && (
         <header className="flex items-start justify-between gap-4 border-b border-border bg-gradient-to-r from-primary/[0.06] to-transparent px-5 py-4">
           <div className="flex min-w-0 items-start gap-3">
@@ -26,7 +26,9 @@ export default function Panel({ title, description, action, icon: Icon, classNam
           {action && <div className="shrink-0">{action}</div>}
         </header>
       )}
-      <div className={cn("flex-1 p-5", contentClassName)}>{children}</div>
+      <div className={cn("min-h-0 flex-1 p-4 text-sm leading-relaxed text-foreground/90 sm:p-5", contentClassName)}>
+        {children}
+      </div>
     </section>
   );
 }
