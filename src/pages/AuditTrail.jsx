@@ -12,7 +12,8 @@ import AuditDetailRow from "@/components/audit/AuditDetailRow";
 import OutcomeBadge from "@/components/OutcomeBadge";
 import { verdictCounts, statusCounts, applyFilters, freshnessLabel, fmtDate, displayUid } from "@/lib/metrics";
 import { downloadCsv } from "@/lib/csv";
-import { ChevronDown, Download, RefreshCw, ScrollText } from "lucide-react";
+import { downloadAuditSummaryPdf } from "@/lib/auditPdf";
+import { ChevronDown, Download, FileDown, RefreshCw, ScrollText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const INITIAL_FILTERS = { env: "all", range: "all", agent: "all", decision: "all", status: "all", from: "", to: "" };
@@ -79,6 +80,22 @@ export default function AuditTrail() {
   const freshness = freshnessLabel(f);
   const openRecord = useMemo(() => f.find((r) => r.id === openId) || null, [f, openId]);
 
+  const downloadPdf = () => {
+    const agentName = agents.find((a) => a.id === filters.agent)?.name;
+    downloadAuditSummaryPdf({
+      records: f,
+      filters: { ...filters, source, agent: agentName || filters.agent },
+      counts: {
+        total: v.total,
+        allow: v.allow,
+        approval_required: v.approval_required,
+        blocked: v.blocked,
+        pending: s.pending_approval,
+        denied: s.denied,
+      },
+    });
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -88,6 +105,9 @@ export default function AuditTrail() {
           <>
             <Button variant="outline" size="sm" onClick={load} disabled={loading}>
               <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+            </Button>
+            <Button variant="outline" size="sm" onClick={downloadPdf} disabled={!f.length}>
+              <FileDown className="mr-2 h-4 w-4" /> Download PDF
             </Button>
             <Button size="sm" onClick={() => exportCsv(f)} disabled={!f.length}>
               <Download className="mr-2 h-4 w-4" /> Export CSV
