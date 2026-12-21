@@ -176,6 +176,32 @@
       "type": "boolean",
       "title": "Sample Data",
       "default": false
+    },
+    "risk_alert_band": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ],
+      "title": "Last Risk Band",
+      "description": "Risk band recorded by the last alert check, used to detect a crossing into high risk."
+    },
+    "risk_alert_score": {
+      "type": "integer",
+      "title": "Last Risk Score",
+      "description": "0-100 risk assessment score recorded by the last alert check."
+    },
+    "risk_alert_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "High-Risk Alert Sent At",
+      "description": "When the owner was last emailed that this agent crossed the high-risk threshold."
     }
   },
   "required": [
