@@ -135,7 +135,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2">
-          <AgentActivityChart actions={fActions} />
+          <AgentActivityChart actions={fActions} allActions={actions} />
         </div>
         <RiskOverview agents={agents} actions={fActions} />
       </div>

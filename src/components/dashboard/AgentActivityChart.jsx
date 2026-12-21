@@ -40,17 +40,28 @@ function buildSeries(actions, days) {
   return buckets;
 }
 
-export default function AgentActivityChart({ actions }) {
-  const series = useMemo(() => {
-    const times = actions.map((a) => new Date(a.created_date || 0).getTime()).filter((t) => !isNaN(t));
-    if (!times.length) return [];
-    const spanDays = Math.ceil((Date.now() - Math.min(...times)) / 86400000) + 1;
-    const days = Math.min(Math.max(spanDays, 7), 30);
-    return buildSeries(actions, days);
-  }, [actions]);
+function seriesFor(list) {
+  const times = list.map((a) => new Date(a.created_date || 0).getTime()).filter((t) => !isNaN(t));
+  if (!times.length) return [];
+  const spanDays = Math.ceil((Date.now() - Math.min(...times)) / 86400000) + 1;
+  const days = Math.min(Math.max(spanDays, 7), 30);
+  return buildSeries(list, days);
+}
 
-  const hasData = series.some((p) => p.allow + p.review + p.blocked > 0);
-  const recorded = series.reduce((n, p) => n + p.allow + p.review + p.blocked, 0);
+const totalOf = (points) => points.reduce((n, p) => n + p.allow + p.review + p.blocked, 0);
+
+export default function AgentActivityChart({ actions, allActions = [] }) {
+  const filtered = useMemo(() => seriesFor(actions), [actions]);
+  const hasFiltered = totalOf(filtered) > 0;
+
+  // When the active filters match nothing, chart the full recorded history
+  // rather than leaving the panel blank.
+  const history = useMemo(() => (hasFiltered ? [] : seriesFor(allActions)), [hasFiltered, allActions]);
+  const hasHistory = totalOf(history) > 0;
+
+  const series = hasFiltered ? filtered : history;
+  const isFallback = !hasFiltered && hasHistory;
+  const recorded = totalOf(series);
 
   return (
     <Panel
@@ -68,12 +79,17 @@ export default function AgentActivityChart({ actions }) {
       }
       contentClassName="p-3 sm:p-4"
     >
-      {!hasData ? (
+      {!hasFiltered && !hasHistory ? (
         <div className="flex h-[280px] items-center justify-center text-sm text-muted-foreground">
-          No evaluated actions in this range yet.
+          No evaluated actions recorded yet.
         </div>
       ) : (
         <>
+        {isFallback && (
+          <p className="px-1 pb-1 text-xs text-muted-foreground">
+            No actions match the selected filters, so this shows your full recorded history instead.
+          </p>
+        )}
         <div className="h-[280px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={series} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
@@ -113,7 +129,7 @@ export default function AgentActivityChart({ actions }) {
         </div>
         {recorded > 0 && recorded < 5 && (
           <p className="px-1 pt-3 text-xs text-muted-foreground">
-            Only {recorded} evaluated action{recorded === 1 ? "" : "s"} on record in this range. That is too few to read a trend — treat the chart's shape as sparse evidence, not a pattern.
+            Only {recorded} evaluated action{recorded === 1 ? "" : "s"} on record in this view. That is too few to read a trend — treat the chart's shape as sparse evidence, not a pattern.
           </p>
         )}
         </>
