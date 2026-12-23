@@ -14,7 +14,8 @@ export default function AgentActiveControl({ agent, onUpdated }) {
   const isCreator = !!user?.id && user.id === agent.created_by_id;
   const restriction = !user ? "Sign in to change this agent's status."
     : !isAdmin && !isOwner && !isCreator ? "Only the passport owner, creator, or an admin can change its status."
-    : agent.is_active === false && !isAdmin ? "Only an admin can reactivate a revoked passport."
+    : agent.is_active === false && agent.review_status === "needs_attention" ? "A revoked passport must be renewed by an admin before activation."
+    : agent.is_active === false && !isAdmin ? "Only an admin can reactivate an inactive passport."
     : "";
   const change = async (isActive) => {
     if (busy) return;

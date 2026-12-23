@@ -50,7 +50,8 @@ export default function PassportDetail() {
     setBusy("revoke"); setError("");
     const res = await revokeAgent(agent.id, actor, reason);
     if (res?.ok === false) setError(res.error);
-    setReason(""); setBusy(""); load();
+    else setReason("");
+    setBusy(""); await load();
   };
   const onRenew = async () => {
     if (!renewDate) return;
@@ -58,7 +59,8 @@ export default function PassportDetail() {
     const iso = new Date(renewDate).toISOString();
     const res = await renewAgent(agent.id, actor, iso, reason);
     if (res?.ok === false) setError(res.error);
-    setReason(""); setRenewDate(""); setShowRenew(false); setBusy(""); load();
+    else { setReason(""); setRenewDate(""); setShowRenew(false); }
+    setBusy(""); await load();
   };
   const onActiveUpdated = async (updated) => {
     setAgent((current) => ({ ...current, ...updated }));
@@ -66,7 +68,7 @@ export default function PassportDetail() {
   };
 
   if (loading) return <div className="py-16 text-center text-sm text-muted-foreground">Loading passport…</div>;
-  if (error || !agent) return (
+  if (!agent) return (
     <div className="space-y-4">
       <Link to="/passports"><Button variant="ghost" size="sm"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Passports</Button></Link>
       <div className="py-16 text-center text-sm text-muted-foreground">{error || "Passport not found."}</div>
@@ -149,8 +151,8 @@ export default function PassportDetail() {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button variant="destructive" size="sm" onClick={onRevoke} disabled={busy === "revoke" || !reason.trim() || !agent.is_active}>
-                <Ban className="mr-1 h-4 w-4" /> Revoke Passport
+              <Button variant="destructive" size="sm" onClick={onRevoke} disabled={busy === "revoke" || !reason.trim() || (agent.is_active === false && agent.review_status !== "needs_attention")}>
+                <Ban className="mr-1 h-4 w-4" /> {agent.is_active === false && agent.review_status === "needs_attention" ? "Retry Credential Revocation" : "Revoke Passport"}
               </Button>
               {!showRenew ? (
                 <Button variant="outline" size="sm" onClick={() => setShowRenew(true)}><RefreshCw className="mr-1 h-4 w-4" /> Renew…</Button>

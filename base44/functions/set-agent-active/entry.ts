@@ -39,8 +39,11 @@ export default async function (req) {
       return json({ error: "Only the passport's owner or a governance admin can change its runtime state." }, 403);
     }
 
-    // Switching a passport off is the safe direction and stays with its owner.
-    // Switching it back on reverses a revocation, which only an admin may do.
+    // A formally revoked passport must go through renewal and credential cleanup.
+    if (isActive && agent.is_active === false && agent.review_status === "needs_attention") {
+      return json({ error: "This passport was revoked. An admin must renew it before it can be activated." }, 409);
+    }
+    // A paused passport may only be reactivated by an admin.
     if (isActive && agent.is_active === false && !isAdmin) {
       return json({ error: "Only a governance admin can reactivate a revoked passport." }, 403);
     }
