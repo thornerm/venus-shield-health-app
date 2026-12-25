@@ -71,12 +71,21 @@
     "create": {
       "$or": [
         {
-          "data.owner_email": "{{user.email}}"
-        },
-        {
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "user"
+              }
+            },
+            {
+              "data.owner_email": "{{user.email}}"
+            }
+          ]
         }
       ]
     },
@@ -95,12 +104,21 @@
     "update": {
       "$or": [
         {
-          "data.owner_email": "{{user.email}}"
-        },
-        {
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "user"
+              }
+            },
+            {
+              "data.owner_email": "{{user.email}}"
+            }
+          ]
         }
       ]
     },
