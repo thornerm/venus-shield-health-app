@@ -75,8 +75,8 @@ export default function Unsubscribe() {
           )}
         </div>
 
-        <div className="vs-card p-7" aria-live="polite">
-          <div className="flex items-center gap-3">
+        <div className="vs-card overflow-hidden" aria-live="polite">
+          <div className="flex items-center gap-3 border-b border-border bg-gradient-to-r from-primary/[0.07] via-primary/[0.02] to-transparent px-6 py-5">
             <span
               className={cn(
                 "flex h-10 w-10 shrink-0 items-center justify-center rounded-md",
@@ -91,14 +91,14 @@ export default function Unsubscribe() {
             </span>
             <h1 className="font-heading text-lg font-semibold leading-snug text-foreground">{copy.title}</h1>
           </div>
-
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{copy.body}</p>
-
-          {status === "error" && (
-            <Button className="mt-5 w-full" onClick={submit}>
-              <RefreshCw className="h-4 w-4" /> Try again
-            </Button>
-          )}
+          <div className="px-6 py-5">
+            <p className="text-sm leading-relaxed text-muted-foreground">{copy.body}</p>
+            {status === "error" && (
+              <Button className="mt-5 w-full" onClick={submit}>
+                <RefreshCw className="h-4 w-4" /> Try again
+              </Button>
+            )}
+          </div>
         </div>
 
         <p className="mt-6 text-center text-[11px] uppercase tracking-[0.18em] text-muted-foreground/70">
