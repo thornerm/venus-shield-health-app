@@ -6,6 +6,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { hashApiKey, rows, now } from "../../shared/engine.ts";
+import { passportMatches, passportCollisionMessage } from "../../shared/passportIdentity.ts";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -53,7 +54,9 @@ export default async function (req) {
     if (action === "create") {
       const agentId = String(body.agent_id || "").trim();
       if (!agentId) return Response.json({ error: "agent_id is required" }, { status: 400 });
-      const agent = rows(await db.ShieldAgent.filter({ agent_id: agentId }))[0];
+      const matches = await passportMatches(db, agentId);
+      if (matches.length > 1) return Response.json({ error: passportCollisionMessage }, { status: 409 });
+      const agent = matches[0];
       if (!agent) return Response.json({ error: `No agent found with id "${agentId}".` }, { status: 404 });
 
       const active = agent.is_active !== false && String(agent.review_status || "") === "reviewed";

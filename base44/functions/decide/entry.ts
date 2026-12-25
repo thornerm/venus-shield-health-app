@@ -12,6 +12,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { rows, now } from "../../shared/engine.ts";
+import { passportMatches, passportCollisionMessage } from "../../shared/passportIdentity.ts";
 
 /** Same attribution format the console writes: "Name <email>". */
 function displayName(user) {
@@ -112,7 +113,7 @@ export default async function (req) {
       }
 
       if (request.request_type === "modified_passport") {
-        const matches = rows(await db.ShieldAgent.filter({ agent_id: request.agent_id }, { limit: 2 }));
+        const matches = await passportMatches(db, request.agent_id);
         if (matches.length > 1) return deny(`Multiple passports use agent ID ${request.agent_id}. Resolve the duplicate passports before approving this modification.`, 409);
         const existing = matches[0];
         if (!existing) return deny(`The agent passport for ${request.agent_id} could not be found. Restore the original passport before approving, or deny this request and submit a new registration.`, 404);
@@ -155,6 +156,9 @@ export default async function (req) {
         return Response.json({ ok: true, agent, request });
       }
 
+      if ((await passportMatches(db, request.agent_id)).length > 0) {
+        return deny(`A passport already uses agent ID ${request.agent_id}. Choose a different ID before approving.`, 409);
+      }
       const agent = await db.ShieldAgent.create({
         agent_id: request.agent_id,
         name: request.name,
@@ -206,6 +210,7 @@ export default async function (req) {
     ];
 
     if (decision === "approve") {
+      if ((await passportMatches(db, record.agent_id)).length > 1) return deny(passportCollisionMessage, 409);
       if (record.execution_consumed) {
         return deny("This approval has already been consumed to execute the action once - it cannot be executed twice.");
       }

@@ -13,6 +13,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { waitUntil } from "base44:runtime";
 import { evaluateGovernance, buildActionRecordPayload, evaluateKeyAuthorization, hashApiKey, rows, now } from "../../shared/engine.ts";
+import { passportMatches, passportCollisionMessage } from "../../shared/passportIdentity.ts";
 
 const json = (body, status = 200) => Response.json(body, { status });
 const API_VERDICT = { allow: "allow", approval_required: "approval_required", blocked: "block" };
@@ -60,7 +61,9 @@ export default async function (req) {
     if (!body.action_type || !body.target_system) return json({ error: "action_type and target_system are required" }, 400);
 
     const agentId = key.agent_id;
-    const agent = rows(await db.ShieldAgent.filter({ agent_id: agentId }))[0];
+    const matches = await passportMatches(db, agentId);
+    if (matches.length > 1) return json({ error: passportCollisionMessage }, 409);
+    const agent = matches[0];
     if (!agent) return json({ error: `Agent ${agentId} not found` }, 404);
 
     const source = SOURCES.includes(body.source) ? body.source : "runtime";

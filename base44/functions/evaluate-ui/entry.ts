@@ -10,6 +10,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { evaluateGovernance, buildActionRecordPayload, rows } from "../../shared/engine.ts";
+import { passportMatches, passportCollisionMessage } from "../../shared/passportIdentity.ts";
 
 // Only paths that legitimately originate in this app may label a record.
 const SOURCES = ["ui", "airtp", "orchestrator"];
@@ -45,6 +46,10 @@ export default async function (req) {
       return Response.json({ error: "You can only evaluate actions for agents you own. Ask a governance admin to run this for another agent." }, { status: 403 });
     }
 
+    // The caller-scoped query above can hide another owner's passport.
+    if ((await passportMatches(base44.asServiceRole.entities, agent_id)).length > 1) {
+      return Response.json({ error: passportCollisionMessage }, { status: 409 });
+    }
     const policies = rows(await base44.entities.ShieldPolicy.filter({ is_active: true }));
     const requester = `${user.full_name || "Unknown user"} <${user.email || ""}>`.trim();
     // Declared risk inputs are passed through; the engine clamps them and can only

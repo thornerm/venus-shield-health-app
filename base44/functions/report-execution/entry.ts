@@ -11,6 +11,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { evaluateKeyAuthorization, hashApiKey, rows, now } from "../../shared/engine.ts";
+import { passportMatches, passportCollisionMessage } from "../../shared/passportIdentity.ts";
 
 const json = (body, status = 200) => Response.json(body, { status });
 const OUTCOMES = ["succeeded", "failed"];
@@ -42,6 +43,7 @@ export default async function (req) {
     const record = await db.ActionRecord.get(evaluationId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     if (!record) return json({ error: "Evaluation not found" }, 404);
     if (record.agent_id !== key.agent_id) return json({ error: "Forbidden" }, 403);
+    if ((await passportMatches(db, key.agent_id)).length > 1) return json({ error: passportCollisionMessage }, 409);
 
     // 2. Only an action that was released for execution may report an outcome.
     if (record.decision === "blocked" || record.status === "blocked") {

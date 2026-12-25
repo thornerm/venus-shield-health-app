@@ -10,6 +10,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { evaluateKeyAuthorization, hashApiKey, rows } from "../../shared/engine.ts";
+import { passportMatches, passportCollisionMessage } from "../../shared/passportIdentity.ts";
 
 const json = (body, status = 200) => Response.json(body, { status });
 
@@ -42,6 +43,7 @@ export default async function (req) {
     if (!evaluation) return json({ error: "Evaluation not found" }, 404);
     // An agent may only read the status of its own evaluations.
     if (evaluation.agent_id !== key.agent_id) return json({ error: "Forbidden" }, 403);
+    if ((await passportMatches(db, key.agent_id)).length > 1) return json({ error: passportCollisionMessage }, 409);
 
     const history = evaluation.decision_history || [];
     const lastDecision = history.length ? history[history.length - 1] : null;

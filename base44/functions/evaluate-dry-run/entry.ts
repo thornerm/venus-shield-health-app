@@ -7,6 +7,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { evaluateGovernance, rows } from "../../shared/engine.ts";
+import { passportMatches, passportCollisionMessage } from "../../shared/passportIdentity.ts";
 
 export default async function (req) {
   try {
@@ -29,6 +30,10 @@ export default async function (req) {
       return Response.json({ error: `No governed agent found with id "${agent_id}".` });
     }
 
+    // Check all passports, including those hidden by the caller's read permissions.
+    if ((await passportMatches(base44.asServiceRole.entities, agent_id)).length > 1) {
+      return Response.json({ error: passportCollisionMessage }, { status: 409 });
+    }
     const policies = rows(await base44.entities.ShieldPolicy.filter({ is_active: true }));
     const requester = `${user.full_name || "Unknown user"} <${user.email || ""}>`.trim();
     const action = {

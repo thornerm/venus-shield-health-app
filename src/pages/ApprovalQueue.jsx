@@ -71,6 +71,11 @@ export default function ApprovalQueue() {
   };
   const canApproveAction = (a) => canDecide && a.requested_by !== actor?.display;
   const missingPassport = (r) => canDecide && !loading && r.request_type === "modified_passport" && !agents.some((agent) => agent.agent_id === r.agent_id);
+  const identityCollision = (r) => {
+    if (!canDecide || loading) return false;
+    const matches = agents.filter((agent) => agent.agent_id === r.agent_id).length;
+    return r.request_type === "modified_passport" ? matches > 1 : matches > 0;
+  };
   // Only modification requests with detected conflicts are flagged.
   const conflictsFor = (r) => detectPolicyConflicts(r, policies);
 
@@ -209,6 +214,7 @@ export default function ApprovalQueue() {
               canApprove={entry.kind === "agent" ? canApproveAgent(entry.item) : canApproveAction(entry.item)}
               blockedReason={reviewBlockedReason}
               missingPassport={entry.kind === "agent" && missingPassport(entry.item)}
+              identityCollision={entry.kind === "agent" && identityCollision(entry.item)}
               policyConflicts={entry.kind === "agent" ? conflictsFor(entry.item) : []}
             />
           ))
@@ -226,7 +232,7 @@ export default function ApprovalQueue() {
         canApprove={reviewCanApprove}
         cannotApproveReason={reviewBlockedReason}
         decisionError={error}
-        approvalWarning={review?.kind === "agent" && missingPassport(reviewItem) ? "The original passport was not found. Restore it before approving, or deny this request." : null}
+        approvalWarning={review?.kind === "agent" && identityCollision(reviewItem) ? "This agent ID conflicts with an existing passport. Resolve the collision before approving, or deny this request." : review?.kind === "agent" && missingPassport(reviewItem) ? "The original passport was not found. Restore it before approving, or deny this request." : null}
         policyConflicts={review?.kind === "agent" ? conflictsFor(reviewItem) : []}
         onRefresh={() => { setReview(null); setError(""); load(); }}
         busy={busy}

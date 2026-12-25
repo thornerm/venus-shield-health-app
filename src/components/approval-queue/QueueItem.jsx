@@ -17,7 +17,7 @@ function Pill({ tone, children }) {
 }
 
 /** One pending item in the unified approval queue. */
-export default function QueueItem({ kind, item, onReview, canApprove, blockedReason, missingPassport, policyConflicts }) {
+export default function QueueItem({ kind, item, onReview, canApprove, blockedReason, missingPassport, identityCollision, policyConflicts }) {
   const isAgent = kind === "agent";
   const dl = deadlineStatus(item.deadline);
   return (
@@ -36,6 +36,7 @@ export default function QueueItem({ kind, item, onReview, canApprove, blockedRea
             <Pill tone={dl.tone}>{dl.label}</Pill>
           </div>
           {missingPassport && <div className="text-xs text-review">Original passport not found. Review to deny or restore it before approval.</div>}
+          {identityCollision && <div className="text-xs text-blocked">Agent ID collision. Review and resolve before approval.</div>}
           <PolicyGapLine conflicts={policyConflicts} />
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="font-mono">{item.agent_id}</span>
